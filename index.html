@@ -6,9 +6,7 @@
   <title>In This Town - Minecraft Bedrock .mcaddon Generator</title>
   <script src="https://cloudflare.com" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: #0d0d12;
@@ -53,16 +51,9 @@
       font-size: 0.88rem;
       color: #bbbbbb;
     }
-    .steps ol {
-      margin: 0;
-      padding-left: 18px;
-    }
-    .steps li {
-      margin-bottom: 6px;
-    }
-    .steps li:last-child {
-      margin-bottom: 0;
-    }
+    .steps ol { margin: 0; padding-left: 18px; }
+    .steps li { margin-bottom: 6px; }
+    .steps li:last-child { margin-bottom: 0; }
     button {
       background: #ff2a2a;
       color: #ffffff;
@@ -73,19 +64,27 @@
       border-radius: 10px;
       cursor: pointer;
       width: 100%;
-      transition: background 0.2s, transform 0.1s;
     }
-    button:hover {
-      background: #d91e1e;
-    }
-    button:active {
-      transform: scale(0.98);
-    }
+    button:active { transform: scale(0.98); }
     .status {
       margin-top: 14px;
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       color: #6bff8e;
-      min-height: 20px;
+      word-break: break-word;
+    }
+    #fallbackBox {
+      margin-top: 14px;
+      display: none;
+    }
+    #fallbackLink {
+      display: inline-block;
+      background: #22c55e;
+      color: #000000;
+      font-weight: 800;
+      text-decoration: none;
+      padding: 12px 20px;
+      border-radius: 8px;
+      margin-top: 6px;
     }
   </style>
 </head>
@@ -93,19 +92,23 @@
   <div class="card">
     <h1>In This Town (.mcaddon)</h1>
     <p>
-      Generates a ready-to-play Minecraft Bedrock Add-On with <strong>100+ Random Town Rules</strong>,
+      Generates a Minecraft Bedrock Add-On with <strong>100+ Random Town Rules</strong>,
       <strong>Title Screen Story Banners</strong>, <strong>Powers & Curses</strong>,
       and <strong>Conditional AI Bots</strong>.
     </p>
     <div class="steps">
       <ol>
-        <li>Tap <strong>Download InThisTown.mcaddon</strong> below.</li>
-        <li>Open your <strong>Files</strong> app and tap <strong>InThisTown.mcaddon</strong> to import into Minecraft.</li>
-        <li>In World Settings, enable <strong>Beta APIs</strong> under Experiments and activate both packs.</li>
+        <li>Tap <strong>Generate & Download .mcaddon</strong> below.</li>
+        <li>If Safari asks <em>"Do you want to download InThisTown.mcaddon?"</em>, tap <strong>Download</strong>.</li>
+        <li>Open the <strong>Files</strong> app on your iPhone and tap <strong>InThisTown.mcaddon</strong> to open in Minecraft.</li>
+        <li>In Minecraft World Settings, enable <strong>Beta APIs</strong> under Experiments and activate both packs.</li>
       </ol>
     </div>
-    <button id="buildBtn" type="button">Download InThisTown.mcaddon</button>
+    <button id="buildBtn" type="button">Generate & Download .mcaddon</button>
     <div class="status" id="status"></div>
+    <div id="fallbackBox">
+      <a id="fallbackLink" download="InThisTown.mcaddon">Tap Here to Save InThisTown.mcaddon</a>
+    </div>
   </div>
 
   <script>
@@ -117,12 +120,19 @@
       });
     }
 
-    document.getElementById("buildBtn").addEventListener("click", async () => {
+    document.getElementById("buildBtn").addEventListener("click", async function () {
       const status = document.getElementById("status");
+      const fallbackBox = document.getElementById("fallbackBox");
+      const fallbackLink = document.getElementById("fallbackLink");
+
       status.style.color = "#6bff8e";
       status.textContent = "Building .mcaddon package...";
 
       try {
+        if (typeof JSZip === "undefined") {
+          throw new Error("JSZip library failed to load. Check your internet connection and reload.");
+        }
+
         const bpUuid = uuidv4();
         const bpDataUuid = uuidv4();
         const bpScriptUuid = uuidv4();
@@ -282,22 +292,4 @@ system.runTimeout(() => {
         const rp = zip.folder("InThisTown_RP");
         rp.file("manifest.json", JSON.stringify(rpManifest, null, 2));
 
-        const blob = await zip.generateAsync({ type: "blob", mimeType: "application/octet-stream" });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "InThisTown.mcaddon";
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        setTimeout(() => URL.revokeObjectURL(url), 5000);
-
-        status.textContent = "Downloaded InThisTown.mcaddon! Tap it in your Files app to open in Minecraft.";
-      } catch (err) {
-        status.style.color = "#ff6b6b";
-        status.textContent = "Error: " + err.message;
-      }
-    });
-  </script>
-</body>
-</html>
+        // Base64 Data URI works reliably on iPhone Safari without Blob download blocks
