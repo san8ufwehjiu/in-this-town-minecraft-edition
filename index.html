@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>In This Town - Minecraft Bedrock .mcaddon Generator</title>
+  <script src="https://cloudflare.com" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0d0d12;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      text-align: center;
+    }
+    .card {
+      background: #171721;
+      border: 2px solid #ff2a2a;
+      border-radius: 16px;
+      padding: 28px;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+    }
+    h1 {
+      margin-top: 0;
+      margin-bottom: 10px;
+      font-size: 1.65rem;
+      color: #ff4747;
+    }
+    p {
+      color: #cccccc;
+      line-height: 1.5;
+      font-size: 0.95rem;
+      margin-bottom: 18px;
+    }
+    .steps {
+      text-align: left;
+      background: #101018;
+      border: 1px solid #2c2c3d;
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      font-size: 0.88rem;
+      color: #bbbbbb;
+    }
+    .steps ol {
+      margin: 0;
+      padding-left: 18px;
+    }
+    .steps li {
+      margin-bottom: 6px;
+    }
+    .steps li:last-child {
+      margin-bottom: 0;
+    }
+    button {
+      background: #ff2a2a;
+      color: #ffffff;
+      border: none;
+      padding: 16px 24px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border-radius: 10px;
+      cursor: pointer;
+      width: 100%;
+      transition: background 0.2s, transform 0.1s;
+    }
+    button:hover {
+      background: #d91e1e;
+    }
+    button:active {
+      transform: scale(0.98);
+    }
+    .status {
+      margin-top: 14px;
+      font-size: 0.9rem;
+      color: #6bff8e;
+      min-height: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>In This Town (.mcaddon)</h1>
+    <p>
+      Generates a ready-to-play Minecraft Bedrock Add-On with <strong>100+ Random Town Rules</strong>,
+      <strong>Title Screen Story Banners</strong>, <strong>Powers & Curses</strong>,
+      and <strong>Conditional AI Bots</strong>.
+    </p>
+    <div class="steps">
+      <ol>
+        <li>Tap <strong>Download InThisTown.mcaddon</strong> below.</li>
+        <li>Open your <strong>Files</strong> app and tap <strong>InThisTown.mcaddon</strong> to import into Minecraft.</li>
+        <li>In World Settings, enable <strong>Beta APIs</strong> under Experiments and activate both packs.</li>
+      </ol>
+    </div>
+    <button id="buildBtn" type="button">Download InThisTown.mcaddon</button>
+    <div class="status" id="status"></div>
+  </div>
+
+  <script>
+    function uuidv4() {
+      return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function(c) {
+        const r = Math.random() * 16 | 0;
+        const v = c === "x" ? r : (r & 0x3 | 0x8);
+        return v.toString(16);
+      });
+    }
+
+    document.getElementById("buildBtn").addEventListener("click", async () => {
+      const status = document.getElementById("status");
+      status.style.color = "#6bff8e";
+      status.textContent = "Building .mcaddon package...";
+
+      try {
+        const bpUuid = uuidv4();
+        const bpDataUuid = uuidv4();
+        const bpScriptUuid = uuidv4();
+        const rpUuid = uuidv4();
+        const rpResUuid = uuidv4();
+
+        const bpManifest = {
+          format_version: 2,
+          header: {
+            name: "In This Town - Compilation BP",
+            description: "100+ Random In This Town Rules, Powers, and AI Bots",
+            uuid: bpUuid,
+            version:,
+            min_engine_version: [1, 21, 0]
+          },
+          modules: [
+            {
+              type: "data",
+              uuid: bpDataUuid,
+              version: [1, 0, 0]
+            },
+            {
+              type: "script",
+              language: "javascript",
+              entry: "scripts/main.js",
+              uuid: bpScriptUuid,
+              version: [1, 0, 0]
+            }
+          ],
+          dependencies: [
+            {
+              module_name: "@minecraft/server",
+              version: "1.14.0"
+            },
+            {
+              uuid: rpUuid,
+              version: [1, 0, 0]
+            }
+          ]
+        };
+
+        const rpManifest = {
+          format_version: 2,
+          header: {
+            name: "In This Town - Compilation RP",
+            description: "Visuals and Titles for In This Town",
+            uuid: rpUuid,
+            version:,
+            min_engine_version: [1, 21, 0]
+          },
+          modules: [
+            {
+              type: "resources",
+              uuid: rpResUuid,
+              version: [1, 0, 0]
+            }
+          ]
+        };
+
+        const mainScript = `import { world, system } from "@minecraft/server";
+
+const STORIES = [
+  { id: "fear",    txt: "Everyone gets a SUPERPOWER based on their FEAR!", effect: "levitation",   bot: "§cFear Collector", gear: "minecraft:carved_pumpkin" },
+  { id: "steal",   txt: "TOUCHING someone steals their power!",             effect: "speed",        bot: "§bMarcus",         gear: "minecraft:iron_chestplate" },
+  { id: "frog",    txt: "Speaking in chat turns you into a FROG!",          effect: "jump_boost",   bot: "§aUncle Steve",    gear: "minecraft:turtle_helmet" },
+  { id: "war",     txt: "100-YEAR GLITTER CANNON WAR!",                     effect: "haste",        bot: "§dMaya",           gear: "minecraft:golden_helmet" },
+  { id: "police",  txt: "TOWN POLICE badges detect rule-breakers!",         effect: "slowness",     bot: "§9Officer Pink",   gear: "minecraft:diamond_chestplate" },
+  { id: "shadow",  txt: "A SHADOW PORTAL pulls anyone alone!",              effect: "blindness",    bot: "§8Shadow Oliver",  gear: "minecraft:netherite_helmet" },
+  { id: "eyes",    txt: "10-second EYE CONTACT freezes you in place!",      effect: "slowness",     bot: "§eMr. Grub",       gear: "minecraft:tinted_glass" },
+  { id: "giant",   txt: "Every step makes you GROW STRONGER!",              effect: "strength",     bot: "§cTanner",         gear: "minecraft:golden_chestplate" },
+  { id: "gravity", txt: "A MASSIVE STORM rips gravity from the town!",      effect: "slow_falling", bot: null,             gear: "minecraft:elytra" },
+  { id: "speed",   txt: "The SLOWEST runner gets SUPER SPEED!",             effect: "speed",        bot: "§6Olly",           gear: "minecraft:leather_boots" }
+];
+
+const TWISTS = [
+  "and the Fear Collector is watching!",
+  "and only ONE person has no power!",
+  "and the Mayor put the town on LOCKDOWN!",
+  "and nobody can remove their gloves!",
+  "and the winner rules for a year!",
+  "and your shadow is alive!",
+  "and the whole town is counting down!",
+  "and breaking it sends you to the pond!",
+  "and the sky turned pitch black!",
+  "and your power has NO LIMIT!"
+];
+
+let currentStory = STORIES[0];
+let currentTwist = TWISTS[0];
+
+function clearBots(dim) {
+  for (const ent of dim.getEntities({ tags: ["town_bot"] })) {
+    ent.remove();
+  }
+}
+
+function spawnConditionalBot(player, story) {
+  if (!story.bot) return;
+  const dim = player.dimension;
+  const loc = player.location;
+  try {
+    const bot = dim.spawnEntity("minecraft:villager_v2", {
+      x: loc.x + (Math.random() * 8 - 4),
+      y: loc.y + 1,
+      z: loc.z + (Math.random() * 8 - 4)
+    });
+    bot.nameTag = story.bot;
+    bot.addTag("town_bot");
+    bot.addEffect("speed", 400, { amplifier: 1, showParticles: false });
+  } catch (e) {}
+}
+
+function startNewEpisode() {
+  currentStory = STORIES[Math.floor(Math.random() * STORIES.length)];
+  currentTwist = TWISTS[Math.floor(Math.random() * TWISTS.length)];
+
+  const players = world.getAllPlayers();
+  if (players.length === 0) return;
+
+  clearBots(players[0].dimension);
+
+  for (const p of players) {
+    p.onScreenDisplay.setTitle("§l§cIN THIS TOWN...", {
+      fadeInDuration: 5,
+      stayDuration: 50,
+      fadeOutDuration: 10,
+      subtitle: "§f" + currentStory.txt
+    });
+    p.sendMessage("§e[Narrator] §fIn this town, " + currentStory.txt + " §7— " + currentTwist);
+    p.playSound("random.levelup");
+
+    try {
+      p.addEffect(currentStory.effect, 360, { amplifier: 2, showParticles: true });
+    } catch (e) {}
+
+    if (currentStory.gear) {
+      p.runCommandAsync("replaceitem entity @s slot.armor.head 0 " + currentStory.gear);
+    }
+
+    spawnConditionalBot(p, currentStory);
+  }
+}
+
+system.runInterval(() => {
+  startNewEpisode();
+}, 400);
+
+system.runTimeout(() => {
+  startNewEpisode();
+}, 100);`;
+
+        const zip = new JSZip();
+        const bp = zip.folder("InThisTown_BP");
+        bp.file("manifest.json", JSON.stringify(bpManifest, null, 2));
+        bp.folder("scripts").file("main.js", mainScript);
+
+        const rp = zip.folder("InThisTown_RP");
+        rp.file("manifest.json", JSON.stringify(rpManifest, null, 2));
+
+        const blob = await zip.generateAsync({ type: "blob", mimeType: "application/octet-stream" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "InThisTown.mcaddon";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+        status.textContent = "Downloaded InThisTown.mcaddon! Tap it in your Files app to open in Minecraft.";
+      } catch (err) {
+        status.style.color = "#ff6b6b";
+        status.textContent = "Error: " + err.message;
+      }
+    });
+  </script>
+</body>
+</html>
