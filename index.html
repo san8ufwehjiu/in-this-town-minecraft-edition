@@ -1,144 +1,542 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Throwing Discs + Offhand Anything (.mcaddon)</title>
-<script src="https://cloudflare.com"></script>
+<title>Throwing Discs + Offhand Anything</title>
+
+<!-- Correct JSZip library -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#10121b;color:#fff;font-family:Arial,sans-serif;padding:20px}
+body{
+ margin:0;background:#10121b;color:white;
+ font-family:Arial,sans-serif;padding:20px
+}
 .wrap{max-width:560px;margin:auto}
-.panel{background:#1c2030;border:1px solid #343b53;border-radius:16px;padding:20px;margin-bottom:14px}
-h1{margin:0 0 6px;color:#38bdf8}
-ul{padding-left:20px;color:#d1d6e5;line-height:1.6;font-size:14px}
-button{width:100%;border:0;border-radius:12px;padding:16px;background:#0284c7;color:#fff;font-size:17px;font-weight:bold;cursor:pointer}
+.panel{
+ background:#1c2030;border:1px solid #343b53;
+ border-radius:16px;padding:20px;margin-bottom:14px
+}
+h1{margin:0 0 10px;color:#38bdf8;font-size:25px}
+ul{padding-left:20px;color:#d1d6e5;line-height:1.7;font-size:14px}
+button{
+ width:100%;border:0;border-radius:12px;padding:16px;
+ background:#0284c7;color:white;font-size:17px;
+ font-weight:bold;cursor:pointer
+}
+button:disabled{opacity:.5}
 #status{color:#6bff8e;margin-top:12px;font-size:14px}
-#dl{display:none;margin-top:12px;background:#22c55e;color:#000;padding:14px;border-radius:10px;text-align:center;text-decoration:none;font-weight:bold}
+#dl{
+ display:none;margin-top:12px;background:#22c55e;color:#000;
+ padding:14px;border-radius:10px;text-align:center;
+ text-decoration:none;font-weight:bold
+}
+.small{font-size:12px;color:#9ca3af;line-height:1.5}
 </style>
 </head>
+
 <body>
 <div class="wrap">
-  <div class="panel">
-    <h1>THROWING DISCS + OFFHAND ANYTHING</h1>
-    <p>Includes all 5 custom throwable discs + <b>Bedrock Offhand Freedom</b> (put any item or block in your offhand):</p>
-    <ul>
-      <li><b>Offhand Anything:</b> Hold any item/block and <b>Sneak + Tap/Use</b> (or use the <b>Offhand Swapper</b> in Slot 6) to move it into your offhand!</li>
-      <li><b>Wooden Throwing Disc:</b> Dogs fetch it and bring it back!</li>
-      <li><b>Rebounding Disc:</b> Bounces off walls and slices mobs!</li>
-      <li><b>Farm Harvester Disc:</b> Auto-harvests sugarcane &amp; crops!</li>
-      <li><b>Waxed Copper Ring:</b> Skips across water &amp; deals heavy damage!</li>
-      <li><b>Pressed Disc:</b> Plays Pigstep aloud while flying!</li>
-    </ul>
-    <button id="btn">DOWNLOAD ThrowingDiscs_Offhand.mcaddon</button>
-    <div id="status">Enable Beta APIs in Minecraft World Experiments!</div>
-    <a id="dl" download="ThrowingDiscs_Offhand.mcaddon">TAP HERE TO SAVE .MCADDON</a>
-  </div>
+<div class="panel">
+
+<h1>THROWING DISCS + OFFHAND ANYTHING</h1>
+
+<p>Includes 5 custom throwable discs and Bedrock Offhand Freedom!</p>
+
+<ul>
+<li><b>Offhand Anything:</b> Sneak and use an item to swap it into your offhand.</li>
+<li><b>Wooden Disc:</b> Throwable disc.</li>
+<li><b>Rebounding Disc:</b> Bounces off walls.</li>
+<li><b>Farm Harvester:</b> Breaks nearby crops.</li>
+<li><b>Waxed Copper Ring:</b> Bounces on water.</li>
+<li><b>Pressed Disc:</b> Plays a sound when thrown.</li>
+<li><b>Offhand Swapper:</b> Swaps your first hotbar slot with your offhand.</li>
+</ul>
+
+<button id="btn">DOWNLOAD .MCADDON</button>
+
+<div id="status">Ready to build your addon!</div>
+
+<a id="dl" download="ThrowingDiscs_Offhand.mcaddon">
+TAP HERE TO SAVE .MCADDON
+</a>
+
+<p class="small">
+Minecraft Bedrock 1.21+ / 26.x.
+The script uses the Minecraft Script API. Enable the required script features if Minecraft requests them.
+</p>
+
 </div>
+</div>
+
 <script>
-const uid=()=>"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16)});
-const J=o=>JSON.stringify(o);
+"use strict";
+
+const uid=()=>
+"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{
+ const r=Math.random()*16|0;
+ return(c==="x"?r:(r&3|8)).toString(16);
+});
+
+const J=o=>JSON.stringify(o,null,2);
+
 function ringIcon(outer,inner,hollow){
-  const c=document.createElement("canvas");c.width=16;c.height=16;const x=c.getContext("2d");
-  x.fillStyle=outer;x.beginPath();x.arc(8,8,7,0,Math.PI*2);x.fill();
-  x.fillStyle=inner;x.beginPath();x.arc(8,8,4.5,0,Math.PI*2);x.fill();
-  if(hollow){x.clearRect(6,6,4,4);}else{x.fillStyle="#111";x.fillRect(7,7,2,2);}
-  return c.toDataURL("image/png").split(",")[1];
+ const c=document.createElement("canvas");
+ c.width=32;c.height=32;
+ const x=c.getContext("2d");
+
+ x.fillStyle=outer;
+ x.beginPath();x.arc(16,16,15,0,Math.PI*2);x.fill();
+
+ x.fillStyle=inner;
+ x.beginPath();x.arc(16,16,9,0,Math.PI*2);x.fill();
+
+ if(hollow){
+  x.clearRect(12,12,8,8);
+ }else{
+  x.fillStyle="#111";
+  x.fillRect(14,14,4,4);
+ }
+
+ return c.toDataURL("image/png").split(",")[1];
 }
+
 function swapIcon(){
-  const c=document.createElement("canvas");c.width=16;c.height=16;const x=c.getContext("2d");
-  x.fillStyle="#1e1b4b";x.fillRect(1,1,14,14);x.fillStyle="#38bdf8";x.fillRect(3,4,10,3);x.fillStyle="#f472b6";x.fillRect(3,9,10,3);
-  return c.toDataURL("image/png").split(",")[1];
+ const c=document.createElement("canvas");
+ c.width=32;c.height=32;
+ const x=c.getContext("2d");
+
+ x.fillStyle="#1e1b4b";
+ x.fillRect(0,0,32,32);
+
+ x.fillStyle="#38bdf8";
+ x.fillRect(5,7,22,7);
+
+ x.fillStyle="#f472b6";
+ x.fillRect(5,19,22,7);
+
+ return c.toDataURL("image/png").split(",")[1];
 }
 
-document.getElementById("btn").onclick=async()=>{
-  const st=document.getElementById("status"),dl=document.getElementById("dl");
-  try{
-    if(typeof JSZip==="undefined")throw new Error("JSZip failed to load.");
-    st.textContent="Building ThrowingDiscs_Offhand.mcaddon...";
-    const v=new Array(1,1,0),eng=new Array(1,21,0),bpId=uid(),rpId=uid();
-    const zip=new JSZip(),bp=zip.folder("ThrowingDiscs_BP"),rp=zip.folder("ThrowingDiscs_RP");
+const mainScript = `
+import { world, system, EquipmentSlot } from "@minecraft/server";
 
-    bp.file("manifest.json",J({format_version:2,header:{name:"Throwing Discs + Offhand BP",description:"5 Custom Discs + Put Anything in Offhand",uuid:bpId,version:v,min_engine_version:eng},modules:[{type:"data",uuid:uid(),version:v},{type:"script",language:"javascript",uuid:uid(),version:v,entry:"scripts/main.js"}],dependencies:[{module_name:"@minecraft/server",version:"1.14.0"},{uuid:rpId,version:v}]}));
-    rp.file("manifest.json",J({format_version:2,header:{name:"Throwing Discs + Offhand RP",description:"Custom Disc & Offhand Swapper Textures",uuid:rpId,version:v,min_engine_version:eng},modules:[{type:"resources",uuid:uid(),version:v}],dependencies:[{uuid:bpId,version:v}]}));
+const activeDiscs = [];
 
-    const atlas={resource_pack_name:"ThrowingDiscs",texture_name:"atlas.items",texture_data:{}};
-    const list=[
-      ["wooden","Wooden Throwing Disc","d_wood","#b45309","#d97706",false],
-      ["rebound","Perpetually Rebounding Disc","d_reb","#dc2626","#fca5a5",false],
-      ["harvester","Farm Harvester Disc","d_harv","#16a34a","#86efac",false],
-      ["copper_ring","Waxed Lightly Weathered Copper Ring","d_cop","#c2410c","#5eead4",true],
-      ["pressed","Pressed Music Disc","d_pres","#1e293b","#a855f7",false]
-    ];
+function swapMainAndOffhand(player, slotIndex) {
+ try {
+  const inv = player.getComponent("minecraft:inventory").container;
+  const eq = player.getComponent("minecraft:equippable");
 
-    for(const [id,nm,tx,c1,c2,hol] of list){
-      bp.file("items/"+id+".json",J({format_version:"1.20.80","minecraft:item":{description:{identifier:"disc:"+id,menu_category:{category:"equipment"}},components:{"minecraft:max_stack_size":16,"minecraft:allow_off_hand":true,"minecraft:icon":{textures:{default:tx}},"minecraft:display_name":{value:"§l§b"+nm},"minecraft:use_modifiers":{use_duration:0.15}}}}));
-      rp.file("textures/items/"+tx+".png",ringIcon(c1,c2,hol),{base64:true});
-      atlas.texture_data[tx]={textures:"textures/items/"+tx};
+  const mainItem = inv.getItem(slotIndex);
+  const offItem = eq.getEquipment(EquipmentSlot.Offhand);
+
+  eq.setEquipment(EquipmentSlot.Offhand, mainItem);
+  inv.setItem(slotIndex, offItem);
+
+  player.playSound("armor.equip_generic");
+
+  player.onScreenDisplay.setActionBar(
+   "§d[Offhand] Swapped to Offhand!"
+  );
+ } catch(e) {}
+}
+
+world.afterEvents.playerSpawn.subscribe(ev => {
+ if (!ev.initialSpawn) return;
+
+ const p = ev.player;
+
+ const items = [
+  "disc:wooden",
+  "disc:rebound",
+  "disc:harvester",
+  "disc:copper_ring",
+  "disc:pressed",
+  "disc:offhand_swap"
+ ];
+
+ for(let i=0;i<items.length;i++){
+  try {
+   p.runCommandAsync(
+    "replaceitem entity @s slot.hotbar " + i + " " + items[i] + " 1"
+   );
+  } catch(e) {}
+ }
+});
+
+world.afterEvents.itemUse.subscribe(ev => {
+ const p = ev.source;
+ const id = ev.itemStack?.typeId;
+
+ if(!id || !p || !p.isValid()) return;
+
+ if(id === "disc:offhand_swap"){
+  swapMainAndOffhand(p,0);
+  return;
+ }
+
+ if(p.isSneaking && !id.startsWith("disc:")){
+  swapMainAndOffhand(p,p.selectedSlotIndex);
+  return;
+ }
+
+ if(!id.startsWith("disc:")) return;
+
+ const type = id.split(":")[1];
+ const v = p.getViewDirection();
+ const l = p.location;
+ const d = p.dimension;
+
+ try {
+  const ent = d.spawnEntity("minecraft:armor_stand",{
+   x:l.x+v.x*1.5,
+   y:l.y+1.2,
+   z:l.z+v.z*1.5
+  });
+
+  ent.addTag("thrown_disc");
+
+  ent.runCommandAsync(
+   "replaceitem entity @s slot.weapon.mainhand 0 " + id
+  );
+
+  ent.runCommandAsync(
+   "effect @s invisibility 9999 1 true"
+  );
+
+  activeDiscs.push({
+   ent,
+   owner:p,
+   type,
+   vx:v.x*1.35,
+   vy:v.y*0.9+0.15,
+   vz:v.z*1.35,
+   life:140,
+   hit:[]
+  });
+
+  p.playSound("random.bow");
+
+  if(type === "pressed"){
+   try {
+    d.playSound("record.pigstep",l);
+   } catch(e) {}
+  }
+
+ } catch(e) {}
+});
+
+system.runInterval(()=>{
+ for(let i=activeDiscs.length-1;i>=0;i--){
+  const disc=activeDiscs[i];
+
+  try {
+   if(!disc.ent.isValid() || disc.life--<=0){
+    if(disc.ent.isValid()) disc.ent.remove();
+    activeDiscs.splice(i,1);
+    continue;
+   }
+
+   const d=disc.ent.dimension;
+   const l=disc.ent.location;
+
+   const nx=l.x+disc.vx;
+   const ny=l.y+disc.vy;
+   const nz=l.z+disc.vz;
+
+   const blk=d.getBlock({
+    x:Math.floor(nx),
+    y:Math.floor(ny),
+    z:Math.floor(nz)
+   });
+
+   if(blk && blk.typeId==="minecraft:water"
+      && disc.type==="copper_ring"){
+    disc.vy=Math.abs(disc.vy)*0.85+0.25;
+   }
+   else if(blk && !blk.isAir && !blk.isLiquid){
+    if(disc.type==="rebound"){
+     disc.vx=-disc.vx;
+     disc.vz=-disc.vz;
+     disc.vy=0.25;
+     d.playSound("note.pling",l);
+    }else{
+     disc.ent.remove();
+     activeDiscs.splice(i,1);
+     continue;
     }
+   }else{
+    disc.vy-=0.025;
+   }
 
-    bp.file("items/offhand_swap.json",J({format_version:"1.20.80","minecraft:item":{description:{identifier:"disc:offhand_swap",menu_category:{category:"equipment"}},components:{"minecraft:max_stack_size":1,"minecraft:allow_off_hand":true,"minecraft:icon":{textures:{default:"d_swap"}},"minecraft:display_name":{value:"§l§dOffhand Swapper §7(Tap to Swap Slot 1 to Offhand)"},"minecraft:glint":true,"minecraft:use_modifiers":{use_duration:0.15}}}}));
-    rp.file("textures/items/d_swap.png",swapIcon(),{base64:true});
-    atlas.texture_data["d_swap"]={textures:"textures/items/d_swap"};
-    rp.file("textures/item_texture.json",J(atlas));
+   // Damage nearby mobs and prevent repeated hits
+   const nearby=d.getEntities({
+    location:l,
+    maxDistance:1.7
+   });
 
-    const js=[
-      'import { world, system, EquipmentSlot } from "@minecraft/server";',
-      'const activeDiscs = [];',
-      'function swapMainAndOffhand(player, slotIndex) {',
-      '  try {',
-      '    const inv = player.getComponent("minecraft:inventory").container;',
-      '    const eq = player.getComponent("minecraft:equippable");',
-      '    const mainItem = inv.getItem(slotIndex);',
-      '    const offItem = eq.getEquipment(EquipmentSlot.Offhand);',
-      '    eq.setEquipment(EquipmentSlot.Offhand, mainItem);',
-      '    inv.setItem(slotIndex, offItem);',
-      '    player.playSound("armor.equip_generic");',
-      '    player.onScreenDisplay.setActionBar("§d[Offhand] Swapped " + (mainItem ? mainItem.typeId.replace("minecraft:","") : "Empty") + " to Offhand!");',
-      '  } catch (e) {}',
-      '}',
-      'world.afterEvents.playerSpawn.subscribe(ev => {',
-      '  if (!ev.initialSpawn) return;',
-      '  const p = ev.player;',
-      '  p.runCommandAsync("replaceitem entity @s slot.hotbar 0 disc:wooden 1");',
-      '  p.runCommandAsync("replaceitem entity @s slot.hotbar 1 disc:rebound 1");',
-      '  p.runCommandAsync("replaceitem entity @s slot.hotbar 2 disc:harvester 1");',
-      '  p.runCommandAsync("replaceitem entity @s slot.hotbar 3 disc:copper_ring 1");',
-      '  p.runCommandAsync("replaceitem entity @s slot.hotbar 4 disc:pressed 1");',
-      '  p.runCommandAsync("replaceitem entity @s slot.hotbar 5 disc:offhand_swap 1");',
-      '});',
-      'world.afterEvents.itemUse.subscribe(ev => {',
-      '  const p = ev.source, id = ev.itemStack?.typeId;',
-      '  if (!id) return;',
-      '  if (id === "disc:offhand_swap") { swapMainAndOffhand(p, 0); return; }',
-      '  if (p.isSneaking && !id.startsWith("disc:")) { swapMainAndOffhand(p, p.selectedSlotIndex); return; }',
-      '  if (!id.startsWith("disc:")) return;',
-      '  const type = id.split(":")[1];',
-      '  const v = p.getViewDirection(), l = p.location, d = p.dimension;',
-      '  try {',
-      '    const ent = d.spawnEntity("minecraft:armor_stand", { x: l.x + v.x * 1.5, y: l.y + 1.2, z: l.z + v.z * 1.5 });',
-      '    ent.addTag("thrown_disc");',
-      '    ent.runCommandAsync("replaceitem entity @s slot.weapon.mainhand 0 " + id);',
-      '    ent.runCommandAsync("effect @s invisibility 9999 1 true");',
-      '    activeDiscs.push({ ent, owner: p, type, vx: v.x * 1.35, vy: v.y * 0.9 + 0.15, vz: v.z * 1.35, life: 140 });',
-      '    p.playSound("random.bow");',
-      '    if (type === "pressed") d.playSound("record.pigstep", l);',
-      '  } catch (e) {}',
-      '});',
-      'system.runInterval(() => {',
-      '  for (let i = activeDiscs.length - 1; i >= 0; i--) {',
-      '    const disc = activeDiscs[i];',
-      '    if (!disc.ent.isValid() || disc.life-- <= 0) { if (disc.ent.isValid()) disc.ent.remove(); activeDiscs.splice(i, 1); continue; }',
-      '    const d = disc.ent.dimension, l = disc.ent.location;',
-      '    const nx = l.x + disc.vx, ny = l.y + disc.vy, nz = l.z + disc.vz;',
-      '    const blk = d.getBlock({ x: Math.floor(nx), y: Math.floor(ny), z: Math.floor(nz) });',
-      '    if (blk && blk.typeId === "minecraft:water" && disc.type === "copper_ring") { disc.vy = Math.abs(disc.vy) * 0.85 + 0.25; }',
-      '    else if (blk && !blk.isAir && !blk.isLiquid) {',
-      '      if (disc.type === "rebound") { disc.vx = -disc.vx; disc.vz = -disc.vz; disc.vy = 0.25; d.playSound("note.pling", l); }',
-      '      else { disc.ent.remove(); activeDiscs.splice(i, 1); continue; }',
-      '    } else { disc.vy -= 0.025; }',
-      '    try { disc.ent.teleport({ x: l.x + disc.vx, y: l.y + disc.vy, z: l.z + disc.vz }, { rotation: { x: 0, y: (disc.life * 35) % 360 } }); } catch (e) {}',
-      '    if (disc.type === "harvester") {',
-      '      for (let ox = -1; ox <= 1; ox++) for (let oz = -1; oz <= 1; oz++) {',
-      '        const b = d.getBlock({ x: Math.floor(l.x)+ox, y: Math.floor(l.y), z: Math.floor(l.z)+oz });',
-      '        if (b && (b.typeId.includes("reeds") || b.typeId.includes("wheat") || b.typeId.includes("carrots") || b.typeId.includes("potatoes"))) disc.owner.runCommandAsync("setblock " + b.x + " " + b.y + " " + b.z + " air destroy");',
+   for(const target of nearby){
+    if(target.id===disc.ent.id) continue;
+    if(target.id===disc.owner.id) continue;
+    if(target.typeId==="minecraft:armor_stand") continue;
+    if(disc.hit.includes(target.id)) continue;
+
+    try {
+     const health=target.getComponent("minecraft:health");
+     if(health){
+      health.applyDamage(
+       disc.type==="copper_ring"?10:5
+      );
+      disc.hit.push(target.id);
+
+      if(disc.type!=="rebound"){
+       disc.ent.remove();
+       activeDiscs.splice(i,1);
+       break;
+      }
+     }
+    }catch(e){}
+   }
+
+   if(!activeDiscs.includes(disc)) continue;
+
+   disc.ent.teleport({
+    x:l.x+disc.vx,
+    y:l.y+disc.vy,
+    z:l.z+disc.vz
+   },{
+    rotation:{
+     x:0,
+     y:(disc.life*35)%360
+    }
+   });
+
+   // Farm harvesting
+   if(disc.type==="harvester"){
+    for(let ox=-1;ox<=1;ox++){
+     for(let oz=-1;oz<=1;oz++){
+      const b=d.getBlock({
+       x:Math.floor(l.x)+ox,
+       y:Math.floor(l.y),
+       z:Math.floor(l.z)+oz
+      });
+
+      if(!b) continue;
+
+      const id=b.typeId;
+
+      if(
+       id.includes("reeds") ||
+       id.includes("wheat") ||
+       id.includes("carrots") ||
+       id.includes("potatoes")
+      ){
+       try {
+        disc.owner.runCommandAsync(
+         "setblock "+b.x+" "+b.y+" "+b.z+" air destroy"
+        );
+       }catch(e){}
+      }
+     }
+    }
+   }
+
+  }catch(e){
+   try {disc.ent.remove();}catch(err){}
+   activeDiscs.splice(i,1);
+  }
+ }
+},1);
+`;
+
+async function buildPack(folder,name,description,type,version,engine){
+ const zip=new JSZip();
+
+ const manifest={
+  format_version:2,
+  header:{
+   name,
+   description,
+   uuid:uid(),
+   version,
+   min_engine_version:engine
+  },
+  modules:type==="BP"?[
+   {
+    type:"data",
+    uuid:uid(),
+    version
+   },
+   {
+    type:"script",
+    language:"javascript",
+    uuid:uid(),
+    version,
+    entry:"scripts/main.js"
+   }
+  ]:[
+   {
+    type:"resources",
+    uuid:uid(),
+    version
+   }
+  ]
+ };
+
+ if(type==="BP"){
+  manifest.dependencies=[
+   {
+    module_name:"@minecraft/server",
+    version:"1.14.0"
+   }
+  ];
+  manifest.dependencies.push({
+   uuid:folder.rpId,
+   version
+  });
+
+  zip.file("scripts/main.js",mainScript);
+ }else{
+  manifest.dependencies=[{
+   uuid:folder.bpId,
+   version
+  }];
+ }
+
+ zip.file("manifest.json",J(manifest));
+
+ if(type==="RP"){
+  const atlas={
+   resource_pack_name:"ThrowingDiscs",
+   texture_name:"atlas.items",
+   texture_data:{}
+  };
+
+  const items=[
+   ["d_wood","#b45309","#d97706",false],
+   ["d_reb","#dc2626","#fca5a5",false],
+   ["d_harv","#16a34a","#86efac",false],
+   ["d_cop","#c2410c","#5eead4",true],
+   ["d_pres","#1e293b","#a855f7",false]
+  ];
+
+  for(const [tx,c1,c2,hollow] of items){
+   zip.file(
+    "textures/items/"+tx+".png",
+    ringIcon(c1,c2,hollow),
+    {base64:true}
+   );
+
+   atlas.texture_data[tx]={
+    textures:"textures/items/"+tx
+   };
+  }
+
+  zip.file(
+   "textures/items/d_swap.png",
+   swapIcon(),
+   {base64:true}
+  );
+
+  atlas.texture_data.d_swap={
+   textures:"textures/items/d_swap"
+  };
+
+  zip.file("textures/item_texture.json",J(atlas));
+ }
+
+ return zip.generateAsync({
+  type:"uint8array",
+  compression:"DEFLATE",
+  compressionOptions:{level:6}
+ });
+}
+
+document.getElementById("btn").addEventListener("click",async()=>{
+ const btn=document.getElementById("btn");
+ const st=document.getElementById("status");
+ const dl=document.getElementById("dl");
+
+ btn.disabled=true;
+ dl.style.display="none";
+
+ try{
+  if(typeof JSZip==="undefined"){
+   throw new Error("JSZip did not load. Check your internet connection.");
+  }
+
+  st.textContent="Creating Behavior Pack...";
+
+  const version=[1,1,0];
+  const engine=[1,21,0];
+
+  const bpId=uid();
+  const rpId=uid();
+
+  const ids={bpId,rpId};
+
+  const outer=new JSZip();
+
+  const bpZip=await buildPack(
+   ids,
+   "Throwing Discs + Offhand BP",
+   "Throwing Discs and Offhand Anything",
+   "BP",
+   version,
+   engine
+  );
+
+  st.textContent="Creating Resource Pack...";
+
+  const rpZip=await buildPack(
+   ids,
+   "Throwing Discs + Offhand RP",
+   "Custom Throwing Disc Textures",
+   "RP",
+   version,
+   engine
+  );
+
+  // A .mcaddon is a ZIP containing the two .mcpack files.
+  outer.file("ThrowingDiscs_BP.mcpack",bpZip);
+  outer.file("ThrowingDiscs_RP.mcpack",rpZip);
+
+  st.textContent="Compressing addon...";
+
+  const blob=await outer.generateAsync({
+   type:"blob",
+   mimeType:"application/zip",
+   compression:"DEFLATE",
+   compressionOptions:{level:6}
+  });
+
+  const url=URL.createObjectURL(blob);
+
+  dl.href=url;
+  dl.download="ThrowingDiscs_Offhand.mcaddon";
+  dl.style.display="block";
+
+  // Attempt automatic download
+  const a=document.createElement("a");
+  a.href=url;
+  a.download="ThrowingDiscs_Offhand.mcaddon";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  st.textContent="Addon built successfully! If download did not start, tap the green button below.";
+
+ }catch(e){
+  console.error(e);
+  st.textContent="ERROR: "+e.message;
+ }finally{
+  btn.disabled=false;
+ }
+});
+</script>
+</body>
+</html>
