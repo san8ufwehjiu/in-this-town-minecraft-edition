@@ -1,789 +1,296 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ultimate Disc Tricks Test Builder</title>
+<title>Ultimate Disc Tricks - Bedrock Builder</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
-body{margin:0;padding:18px;background:#101725;color:#f4f7ff;font:16px Arial}
-main{max-width:720px;margin:auto}
-section{background:#1c2a40;border:1px solid #40516b;border-radius:14px;padding:16px;margin:14px 0}
-button{width:100%;padding:16px;border:0;border-radius:10px;background:#42d392;color:#082719;font-size:17px;font-weight:bold}
-#status{white-space:pre-wrap;line-height:1.5;margin-top:12px}
-a{display:none;background:#315d91;color:white;padding:14px;border-radius:9px;text-align:center;margin-top:12px}
-small{color:#b7c4d9;line-height:1.5}
+*{box-sizing:border-box}
+body{margin:0;background:#101522;color:#fff;font-family:Arial;padding:20px}
+main{max-width:700px;margin:auto}
+h1{color:#55d9ff}
+.panel{background:#202b3c;padding:16px;border-radius:14px;margin:15px 0}
+button,a{display:block;width:100%;padding:16px;border:0;border-radius:12px;margin:12px 0;font-weight:bold;font-size:16px;text-align:center;text-decoration:none}
+button{background:#24b7ed;color:#061522}
+a{background:#54e49a;color:#092116;display:none}
+#status{white-space:pre-wrap;line-height:1.5}
 </style>
 </head>
 <body>
 <main>
-<h1>ULTIMATE DISC TRICKS — TEST BUILD</h1>
-<p>New test build with custom disc entities and a tiny villager helper.</p>
-
-<section>
-<h2>Included in this test</h2>
-<ul>
-<li>Custom disc projectile entity with its own flat disc model and texture.</li>
-<li>Wall-hit bounce attempt using the projectile block-hit event.</li>
-<li>Tiny Villager item that summons a small friendly helper.</li>
-<li>Custom item atlas and distinct item textures.</li>
-<li>Ender-pearl water-skip script retained as a prototype.</li>
-<li>Target block scoring and offhand swapper retained.</li>
-</ul>
-</section>
-
-<section>
-<h2>Build addon</h2>
-<p>Tap once, then if iOS does not open Minecraft automatically, tap the backup link.</p>
+<h1>Ultimate Disc Tricks</h1>
+<div class="panel">
+<p>Build your Minecraft Bedrock addon.</p>
+<p>Includes discs, trick target, crystals, irrigation, jukebox, tiny villager and pearl bounce experiment.</p>
 <button id="build">BUILD .MCADDON</button>
+<a id="download">DOWNLOAD ADDON</a>
 <div id="status">Ready.</div>
-<a id="backup" download="Ultimate_Disc_Tricks_Test.mcaddon">SAVE THE .MCADDON</a>
-</section>
-
-<section>
-<small><b>Experiment note:</b> This version uses Minecraft's Custom Projectiles feature. Turn on the <b>Custom Projectiles</b> experiment for the test world. It has not been verified in your exact 26.63 build. The wall bounce is a best-effort script test, not a guaranteed engine feature. The tiny villager uses a custom small helper model, not Mojang's exact villager model.</small>
-</section>
+</div>
 </main>
-
 <script>
-const $=s=>document.querySelector(s);
+const $=id=>document.getElementById(id);
+const status=$("status");
+const build=$("build");
+const download=$("download");
 
-function uid(){
-return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{
-let r=Math.random()*16|0;
-return(c==='x'?r:(r&3|8)).toString(16)
-})
+function uuid(){
+ return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{
+  let r=Math.random()*16|0;
+  return (c==="x"?r:(r&3|8)).toString(16);
+ });
 }
 
-function png(draw){
-let c=document.createElement('canvas');
-c.width=c.height=64;
-let g=c.getContext('2d');
-draw(g);
-return c.toDataURL('image/png').split(',')[1]
+function texture(label,bg,fg){
+ const c=document.createElement("canvas");
+ c.width=16;c.height=16;
+ const x=c.getContext("2d");
+ x.fillStyle=bg;x.fillRect(0,0,16,16);
+ x.fillStyle=fg;
+ for(let y=0;y<16;y+=4)
+ for(let a=0;a<16;a+=4)
+ if((a+y)%8===0)x.fillRect(a,y,4,4);
+ x.fillStyle="#fff";
+ x.font="bold 5px Arial";
+ x.textAlign="center";
+ x.fillText(label.slice(0,3),8,9);
+ return c.toDataURL("image/png").split(",")[1];
+}
+function png(zip,path,label,bg,fg){
+ zip.file(path,texture(label,bg,fg),{base64:true});
 }
 
-function itemPng(kind){
-let colors={
-iron:['#26384a','#aab9c9','#f5f7fa'],
-wood:['#54351e','#a66d39','#e7bd7b'],
-copper:['#633b2c','#c4774f','#f3c092'],
-ruby:['#4b1934','#b63b68','#ffabc4'],
-nature:['#1f4b31','#60a65a','#c6f38b'],
-prism:['#33266a','#8973d6','#f0e5ff'],
-swap:['#174a65','#44a9c9','#c9f7ff'],
-tiny:['#72533b','#c99b6a','#f1d7ad'],
-gem:['#3c2a70','#8f7de0','#e7ddff']
-};
+async function createAddon(){
+ if(!window.JSZip)throw Error("JSZip failed to load. Check your internet connection.");
 
-let p=colors[kind]||colors.iron;
+ const zip=new JSZip();
+ const bp=zip.folder("Ultimate_Disc_Tricks_BP");
+ const rp=zip.folder("Ultimate_Disc_Tricks_RP");
+ const bpID=uuid(),rpID=uuid();
 
-return png(g=>{
-g.clearRect(0,0,64,64);
+ bp.file("manifest.json",JSON.stringify({
+  format_version:2,
+  header:{name:"Ultimate Disc Tricks BP",description:"Ultimate Disc Tricks gameplay",uuid:bpID,version:[1,0,0],min_engine_version:[1,21,80]},
+  modules:[
+   {type:"data",uuid:uuid(),version:[1,0,0]},
+   {type:"script",language:"javascript",uuid:uuid(),version:[1,0,0],entry:"scripts/main.js"}
+  ],
+  dependencies:[
+   {uuid:rpID,version:[1,0,0]},
+   {module_name:"@minecraft/server",version:"2.0.0"}
+  ]
+ },null,2));
 
-if(kind==='tiny'){
-g.fillStyle=p[0];
-g.fillRect(21,7,22,18);
-g.fillStyle=p[1];
-g.fillRect(17,26,30,29);
-g.fillStyle=p[2];
-g.fillRect(26,13,4,4);
-g.fillRect(36,13,4,4);
-g.fillStyle='#513c32';
-g.fillRect(29,21,8,3);
-g.fillStyle='#463326';
-g.fillRect(21,55,8,7);
-g.fillRect(36,55,8,7);
+ rp.file("manifest.json",JSON.stringify({
+  format_version:2,
+  header:{name:"Ultimate Disc Tricks RP",description:"Custom Ultimate Disc Tricks textures",uuid:rpID,version:[1,0,0],min_engine_version:[1,21,80]},
+  modules:[{type:"resources",uuid:uuid(),version:[1,0,0]}]
+ },null,2));
 
-}else if(kind==='gem'){
-g.fillStyle=p[0];
-g.beginPath();
-g.moveTo(32,4);
-g.lineTo(56,24);
-g.lineTo(46,56);
-g.lineTo(18,56);
-g.lineTo(8,24);
-g.closePath();
-g.fill();
+ const items=[
+  ["iron_disc","Iron Disc","#777777","#eeeeee"],
+  ["gold_disc","Gold Disc","#b78b22","#fff0a0"],
+  ["diamond_disc","Diamond Disc","#237bc9","#a8e7ff"],
+  ["emerald_disc","Emerald Disc","#159b54","#aaffbb"],
+  ["crystal_disc","Crystal Disc","#673c9c","#e6baff"],
+  ["target_token","Target Token","#a52a2a","#ffcc55"],
+  ["offhand_swapper","Offhand Swapper","#34495e","#9deaff"],
+  ["wayfinder_watch","Wayfinder Watch","#172a45","#5de0ff"],
+  ["gem_pouch","Gem Pouch","#693f27","#d9a86c"]
+ ];
+ const itemAtlas={};
 
-g.fillStyle=p[1];
-g.beginPath();
-g.moveTo(32,8);
-g.lineTo(49,25);
-g.lineTo(40,50);
-g.lineTo(22,50);
-g.lineTo(15,25);
-g.closePath();
-g.fill();
+ for(const [id,name,bg,fg] of items){
+  const tex="udt_"+id;
+  itemAtlas[tex]={textures:"textures/items/"+tex};
+  bp.file("items/"+id+".json",JSON.stringify({
+   format_version:"1.21.0",
+   "minecraft:item":{
+    description:{identifier:"udt:"+id,menu_category:{category:"equipment"}},
+    components:{
+     "minecraft:icon":tex,
+     "minecraft:display_name":{value:name},
+     "minecraft:max_stack_size":16
+    }
+   }
+  },null,2));
+  png(rp,"textures/items/"+tex+".png",name,bg,fg);
+ }
+ rp.file("textures/item_texture.json",JSON.stringify({
+  resource_pack_name:"udt",texture_name:"atlas.items",texture_data:itemAtlas
+ },null,2));
 
-g.fillStyle=p[2];
-g.beginPath();
-g.moveTo(32,8);
-g.lineTo(32,50);
-g.lineTo(15,25);
-g.closePath();
-g.fill();
+ const blocks=[
+  ["trick_target","Trick Target","#a52a2a","#ffcc55"],
+  ["disc_jukebox","Disc Jukebox","#593b27","#d5a65c"],
+  ["irrigation_block","Irrigation Block","#287cba","#9deaff"],
+  ["crystal_block","Crystal Block","#613c9c","#e8caff"]
+ ];
+ const terrain={};
 
-}else{
-g.fillStyle=p[0];
-g.beginPath();
-g.ellipse(32,32,29,13,0,0,Math.PI*2);
-g.fill();
+ for(const [id,name,bg,fg] of blocks){
+  const tex="udt_"+id;
+  terrain[tex]={textures:"textures/blocks/"+tex};
+  bp.file("blocks/"+id+".json",JSON.stringify({
+   format_version:"1.21.0",
+   "minecraft:block":{
+    description:{identifier:"udt:"+id,menu_category:{category:"construction"}},
+    components:{
+     "minecraft:geometry":"minecraft:geometry.full_block",
+     "minecraft:material_instances":{"*":{texture:tex,render_method:"opaque"}},
+     "minecraft:destructible_by_mining":{seconds_to_destroy:1.5},
+     "minecraft:destructible_by_explosion":{explosion_resistance:3}
+    }
+   }
+  },null,2));
+  png(rp,"textures/blocks/"+tex+".png",name,bg,fg);
+ }
+ rp.file("textures/terrain_texture.json",JSON.stringify({
+  resource_pack_name:"udt",texture_name:"atlas.terrain",padding:8,num_mip_levels:4,texture_data:terrain
+ },null,2));
 
-g.fillStyle=p[1];
-g.beginPath();
-g.ellipse(32,29,26,11,0,0,Math.PI*2);
-g.fill();
+ // Tiny villager entity files
+ bp.file("entities/tiny_villager.json",JSON.stringify({
+  format_version:"1.20.50",
+  "minecraft:entity":{
+   description:{
+    identifier:"udt:tiny_villager",
+    is_spawnable:true,
+    is_summonable:true,
+    is_experimental:false
+   },
+   components:{
+    "minecraft:type_family":{family:["villager","mob"]},
+    "minecraft:health":{value:20,max:20},
+    "minecraft:movement":{value:0.25},
+    "minecraft:collision_box":{width:0.35,height:0.7},
+    "minecraft:scale":{value:0.4},
+    "minecraft:physics":{},
+    "minecraft:navigation.walk":{can_path_over_water:false,avoid_water:true},
+    "minecraft:movement.basic":{},
+    "minecraft:behavior.random_stroll":{priority:5,speed_multiplier:0.8},
+    "minecraft:behavior.look_at_player":{priority:6,look_distance:6},
+    "minecraft:behavior.random_look_around":{priority:7}
+   }
+  }
+ },null,2));
 
-g.strokeStyle=p[2];
-g.lineWidth=3;
-g.beginPath();
-g.ellipse(32,29,19,7,0,0,Math.PI*2);
-g.stroke();
+ // Script
+ bp.file("scripts/main.js",`
+import { world, system } from "@minecraft/server";
 
-g.fillStyle=p[2];
-g.fillRect(29,26,6,6);
-}
-})
-}
-
-function blockPng(id){
-return png(g=>{
-g.fillStyle='#26364c';
-g.fillRect(0,0,64,64);
-
-if(id==='target'){
-g.fillStyle='#f2f2f5';
-g.beginPath();
-g.arc(32,32,25,0,Math.PI*2);
-g.fill();
-
-g.fillStyle='#26364c';
-g.beginPath();
-g.arc(32,32,18,0,Math.PI*2);
-g.fill();
-
-g.fillStyle='#4bd7ce';
-g.beginPath();
-g.arc(32,32,11,0,Math.PI*2);
-g.fill();
-
-}else{
-g.fillStyle='#876044';
-g.fillRect(7,7,50,50);
-g.fillStyle='#c49a68';
-g.fillRect(13,13,38,38);
-g.fillStyle='#e8d2a8';
-g.fillRect(20,20,24,24);
-}
-})
-}
-
-const items=[
-['iron_disc','Iron Disc','iron'],
-['wood_disc','Wood Disc','wood'],
-['copper_disc','Copper Disc','copper'],
-['ruby_disc','Ruby Disc','ruby'],
-['nature_disc','Nature Disc','nature'],
-['prism_disc','Prism Disc','prism'],
-['offhand_swapper','Offhand Swapper','swap'],
-['tiny_villager_spawn','Tiny Villager','tiny'],
-['ruby_gem','Ruby Gem','gem'],
-['crystal_shard','Crystal Shard','gem']
+const discItems=[
+ "udt:iron_disc","udt:gold_disc","udt:diamond_disc",
+ "udt:emerald_disc","udt:crystal_disc"
 ];
+const scores=new Map();
+const pearlCooldown=new Map();
 
-const blocks=[
-['wii_target','Wii Trick Target','target'],
-['trick_jukebox','Trick Jukebox','jukebox'],
-['irrigation_block','Irrigation Block','irrigation']
-];
-
-async function build(){
-let b=$('#build');
-let s=$('#status');
-let a=$('#backup');
-
-b.disabled=true;
-a.style.display='none';
-
-try{
-if(!window.JSZip)
-throw Error('JSZip failed to load. Check internet and reload.');
-
-let bp=new JSZip();
-let rp=new JSZip();
-let out=new JSZip();
-let bpId=uid();
-let rpId=uid();
-
-bp.file('manifest.json',JSON.stringify({
-format_version:2,
-header:{
-name:'Ultimate Disc Tricks BP TEST',
-description:'Custom discs, tiny helper, target and utility features',
-uuid:bpId,
-version:[1,0,0],
-min_engine_version:[1,21,80]
-},
-modules:[
-{type:'data',uuid:uid(),version:[1,0,0]},
-{type:'script',language:'javascript',uuid:uid(),version:[1,0,0],entry:'scripts/main.js'}
-],
-dependencies:[
-{uuid:rpId,version:[1,0,0]},
-{module_name:'@minecraft/server',version:'2.0.0'}
-]
-},null,2));
-
-rp.file('manifest.json',JSON.stringify({
-format_version:2,
-header:{
-name:'Ultimate Disc Tricks RP TEST',
-description:'Custom disc and helper textures',
-uuid:rpId,
-version:[1,0,0],
-min_engine_version:[1,21,80]
-},
-modules:[
-{type:'resources',uuid:uid(),version:[1,0,0]}
-]
-},null,2));
-
-let atlas={};
-
-for(let [id,name,kind] of items){
-let key='utricks_'+id;
-atlas[key]={textures:'textures/items/'+id};
-
-rp.file(
-'textures/items/'+id+'.png',
-itemPng(kind),
-{base64:true}
-);
-
-bp.file('items/'+id+'.json',JSON.stringify({
-format_version:'1.21.80',
-'minecraft:item':{
-description:{
-identifier:'utricks:'+id,
-menu_category:{category:'equipment'}
-},
-components:{
-'minecraft:display_name':{value:name},
-'minecraft:icon':{texture:key},
-'minecraft:max_stack_size':
-id==='offhand_swapper'||id==='tiny_villager_spawn'?1:64
-}
-}
-},null,2));
+function message(player,text){
+ try{player.sendMessage(text)}catch(e){}
 }
 
-rp.file('textures/item_texture.json',JSON.stringify({
-resource_pack_name:'Ultimate Disc Tricks',
-texture_name:'atlas.items',
-texture_data:atlas
-},null,2));
-
-let terrain={};
-
-for(let [id,name,kind] of blocks){
-let key='utricks_'+id;
-terrain[key]={textures:'textures/blocks/'+id};
-
-rp.file(
-'textures/blocks/'+id+'.png',
-blockPng(kind),
-{base64:true}
-);
-
-bp.file('blocks/'+id+'.json',JSON.stringify({
-format_version:'1.21.80',
-'minecraft:block':{
-description:{
-identifier:'utricks:'+id,
-menu_category:{category:'construction'}
-},
-components:{
-'minecraft:geometry':'minecraft:geometry.full_block',
-'minecraft:material_instances':{
-'*':{texture:key,render_method:'opaque'}
-},
-'minecraft:item_visual':{
-geometry:'minecraft:geometry.full_block',
-material_instances:{
-'*':{texture:key,render_method:'opaque'}
-}
-},
-'minecraft:destructible_by_mining':{seconds_to_destroy:1}
-}
-}
-},null,2));
-}
-
-rp.file('textures/terrain_texture.json',JSON.stringify({
-resource_pack_name:'Ultimate Disc Tricks',
-texture_name:'atlas.terrain',
-texture_data:terrain
-},null,2));
-
-// Custom flat disc projectile model.
-rp.file('models/entity/disc_projectile.geo.json',JSON.stringify({
-format_version:'1.12.0',
-geometry:[{
-description:{
-identifier:'geometry.utricks.disc',
-texture_width:64,
-texture_height:64,
-visible_bounds_width:2,
-visible_bounds_height:1,
-visible_bounds_offset:[0,0.3,0]
-},
-bones:[{
-name:'body',
-pivot:[0,0,0],
-cubes:[{
-origin:[-7,-1,-7],
-size:[14,2,14],
-uv:[0,0]
-}]
-}]
-}]
-},null,2));
-
-rp.file('entity/disc_projectile.entity.json',JSON.stringify({
-format_version:'1.10.0',
-'minecraft:client_entity':{
-description:{
-identifier:'utricks:disc_projectile',
-materials:{default:'entity_alphatest'},
-textures:{default:'textures/items/iron_disc'},
-geometry:{default:'geometry.utricks.disc'},
-render_controllers:['controller.render.default']
-}
-}
-},null,2));
-
-rp.file('render_controllers/disc.render_controllers.json',JSON.stringify({
-format_version:'1.8.0',
-render_controllers:{
-'controller.render.default':{
-geometry:'Geometry.default',
-materials:[{'*':'Material.default'}],
-textures:['Texture.default']
-}
-}
-},null,2));
-
-// Small custom helper geometry.
-rp.file('models/entity/tiny_villager.geo.json',JSON.stringify({
-format_version:'1.12.0',
-geometry:[{
-description:{
-identifier:'geometry.utricks.tiny_villager',
-texture_width:64,
-texture_height:64,
-visible_bounds_width:1,
-visible_bounds_height:1,
-visible_bounds_offset:[0,0.35,0]
-},
-bones:[
-{
-name:'body',
-pivot:[0,0,0],
-cubes:[{
-origin:[-3,3,-2],
-size:[6,7,4],
-uv:[0,16]
-}]
-},
-{
-name:'head',
-pivot:[0,10,0],
-cubes:[
-{origin:[-4,10,-4],size:[8,8,8],uv:[0,0]},
-{origin:[-5,15,-1],size:[10,2,2],uv:[32,0]}
-]
-},
-{
-name:'arms',
-pivot:[0,8,0],
-cubes:[{
-origin:[-5,4,-2],
-size:[10,3,4],
-uv:[24,16]
-}]
-},
-{
-name:'legs',
-pivot:[0,3,0],
-cubes:[{
-origin:[-3,0,-2],
-size:[6,3,4],
-uv:[0,28]
-}]
-}
-]
-}]
-},null,2));
-
-rp.file(
-'textures/entity/tiny_villager.png',
-itemPng('tiny'),
-{base64:true}
-);
-
-rp.file('entity/tiny_villager.entity.json',JSON.stringify({
-format_version:'1.10.0',
-'minecraft:client_entity':{
-description:{
-identifier:'utricks:tiny_villager',
-materials:{default:'entity_alphatest'},
-textures:{default:'textures/entity/tiny_villager'},
-geometry:{default:'geometry.utricks.tiny_villager'},
-render_controllers:['controller.render.default']
-}
-}
-},null,2));
-
-// Behavior entity definitions.
-bp.file('entities/disc_projectile.json',JSON.stringify({
-format_version:'1.21.80',
-'minecraft:entity':{
-description:{
-identifier:'utricks:disc_projectile',
-is_spawnable:false,
-is_summonable:true
-},
-components:{
-'minecraft:collision_box':{width:0.35,height:0.08},
-'minecraft:physics':{},
-'minecraft:pushable':{
-is_pushable:false,
-is_pushable_by_piston:false
-},
-'minecraft:damage_sensor':{
-triggers:{
-cause:'all',
-deals_damage:false
-}
-},
-'minecraft:projectile':{
-anchor:1,
-gravity:0.015,
-power:1.6,
-shoot_target:false,
-should_bounce:'no',
-on_hit:{
-particle_on_hit:{
-particle_type:'minecraft:basic_crit_particle',
-num_particles:3
-}
-}
-}
-}
-}
-},null,2));
-
-bp.file('entities/tiny_villager.json',JSON.stringify({
-format_version:'1.21.80',
-'minecraft:entity':{
-description:{
-identifier:'utricks:tiny_villager',
-is_spawnable:true,
-is_summonable:true,
-spawn_category:'creature'
-},
-components:{
-'minecraft:type_family':{
-family:['tiny_villager','villager','mob']
-},
-'minecraft:health':{value:12,max:12},
-'minecraft:collision_box':{width:0.25,height:0.45},
-'minecraft:scale':{value:0.35},
-'minecraft:movement':{value:0.2},
-'minecraft:movement.basic':{},
-'minecraft:navigation.walk':{
-can_path_over_water:true,
-avoid_water:false
-},
-'minecraft:physics':{},
-'minecraft:pushable':{
-is_pushable:true,
-is_pushable_by_piston:true
-},
-'minecraft:nameable':{},
-'minecraft:behavior.float':{priority:0},
-'minecraft:behavior.look_at_player':{
-priority:2,
-look_distance:6,
-probability:0.8
-},
-'minecraft:behavior.random_stroll':{
-priority:6,
-speed_multiplier:0.7
-},
-'minecraft:behavior.random_look_around':{priority:7}
-}
-}
-}
-},null,2));
-
-const script=`
-import {world,system,EquipmentSlot} from '@minecraft/server';
-
-const discs=new Set([
-'utricks:iron_disc',
-'utricks:wood_disc',
-'utricks:copper_disc',
-'utricks:ruby_disc',
-'utricks:nature_disc',
-'utricks:prism_disc'
-]);
-
-const bounceAt=new Map();
-
-function say(p,t){
-try{
-p.sendMessage('§b[Disc Tricks] §f'+t)
-}catch(e){}
-}
-
+// Throw discs as snowball projectiles
 world.afterEvents.itemUse.subscribe(ev=>{
-const p=ev.source;
-
-if(!p||p.typeId!=='minecraft:player')return;
-
-const id=ev.itemStack?.typeId;
-
-if(id==='utricks:offhand_swapper'){
-try{
-const inv=p.getComponent('minecraft:inventory');
-const eq=p.getComponent('minecraft:equippable');
-const slot=p.selectedSlotIndex;
-const main=inv.container.getItem(slot);
-const off=eq.getEquipment(EquipmentSlot.Offhand);
-
-eq.setEquipment(EquipmentSlot.Offhand,main);
-inv.container.setItem(slot,off);
-
-say(p,'Hands swapped.');
-}catch(e){
-say(p,'Could not swap hands in this build.')
-}
-return;
-}
-
-if(id==='utricks:tiny_villager_spawn'){
-try{
-const d=p.getViewDirection();
-const h=p.getHeadLocation();
-
-const v=p.dimension.spawnEntity(
-'utricks:tiny_villager',
-{x:h.x+d.x*2,y:h.y,z:h.z+d.z*2}
-);
-
-v.nameTag='Tiny Villager';
-say(p,'Tiny Villager summoned!');
-}catch(e){
-say(p,'Tiny Villager could not spawn. Check the pack load message.')
-}
-return;
-}
-
-if(discs.has(id)){
-try{
-const d=p.getViewDirection();
-const h=p.getHeadLocation();
-
-const e=p.dimension.spawnEntity(
-'utricks:disc_projectile',
-{
-x:h.x+d.x*.8,
-y:h.y+d.y*.8,
-z:h.z+d.z*.8
-}
-);
-
-const pc=e.getComponent('minecraft:projectile');
-
-if(pc&&pc.shoot){
-pc.shoot({
-x:d.x*1.65,
-y:d.y*1.65,
-z:d.z*1.65
-});
-}else{
-e.applyImpulse({
-x:d.x*1.65,
-y:d.y*1.65,
-z:d.z*1.65
-});
-}
-
-say(p,'Disc thrown!');
-}catch(e){
-say(p,'Disc throw failed: '+e.message)
-}
-}
+ const player=ev.source;
+ if(!player||!discItems.includes(ev.itemStack.typeId))return;
+ try{
+  const d=player.getViewDirection();
+  const h=player.getHeadLocation();
+  const p=player.dimension.spawnEntity("minecraft:snowball",{
+   x:h.x+d.x*1.2,y:h.y+d.y*1.2,z:h.z+d.z*1.2
+  });
+  p.applyImpulse({x:d.x*1.8,y:d.y*1.8,z:d.z*1.8});
+ }catch(e){message(player,"Could not throw disc.");}
 });
 
+// Target scoring
 world.afterEvents.projectileHitBlock.subscribe(ev=>{
-try{
-if(ev.projectile.typeId!=='utricks:disc_projectile')return;
-
-const e=ev.projectile;
-const vel=e.getVelocity();
-const tick=system.currentTick;
-const last=bounceAt.get(e.id)||0;
-
-if(tick-last<4)return;
-
-bounceAt.set(e.id,tick);
-
-e.applyImpulse({
-x:-vel.x*1.45,
-y:Math.max(.12,vel.y*.65),
-z:-vel.z*1.45
+ try{
+  const hit=ev.getBlockHit();
+  if(hit.block.typeId!=="udt:trick_target")return;
+  const owner=ev.projectile.getComponent("minecraft:projectile")?.owner;
+  if(!owner||!owner.isValid)return;
+  const score=(scores.get(owner.id)||0)+1;
+  scores.set(owner.id,score);
+  message(owner,"§6TARGET HIT! §fScore: §a"+score);
+  owner.dimension.spawnParticle("minecraft:basic_flame_particle",hit.block.center());
+ }catch(e){}
 });
 
-e.dimension.spawnParticle(
-'minecraft:basic_crit_particle',
-ev.location
-);
-}catch(e){}
-});
-
-world.afterEvents.projectileHitBlock.subscribe(ev=>{
-try{
-if(ev.projectile.typeId!=='minecraft:snowball')return;
-
-const b=ev.getBlockHit()?.block;
-
-if(!b||b.typeId!=='utricks:wii_target')return;
-
-for(const p of ev.dimension.getPlayers({
-location:ev.location,
-maxDistance:18
-})){
-try{
-p.runCommand('scoreboard objectives add trickshots dummy')
-}catch(e){}
-
-try{
-p.runCommand('scoreboard players add @s trickshots 1')
-}catch(e){}
-
-p.playSound('random.levelup');
-say(p,'TRICK SHOT! +1 point');
-}
-}catch(e){}
-});
-
+// Pearl water bounce attempt
 system.runInterval(()=>{
-for(const id of ['overworld','nether','the_end']){
-let dim;
+ for(const player of world.getAllPlayers()){
+  try{
+   const dim=player.dimension;
+   const nearby=dim.getEntities({type:"minecraft:ender_pearl",location:player.location,maxDistance:24});
+   for(const pearl of nearby){
+    const block=dim.getBlock({
+     x:Math.floor(pearl.location.x),
+     y:Math.floor(pearl.location.y-0.15),
+     z:Math.floor(pearl.location.z)
+    });
+    if(!block||block.typeId!=="minecraft:water")continue;
+    const key=pearl.id;
+    const now=system.currentTick;
+    if((pearlCooldown.get(key)||0)>now)continue;
+    const v=pearl.getVelocity();
+    if(v.y<0){
+     pearl.applyImpulse({x:v.x*0.1,y:Math.max(0.45,Math.abs(v.y)*0.8),z:v.z*0.1});
+     pearlCooldown.set(key,now+8);
+    }
+   }
+  }catch(e){}
+ }
+},2);
 
-try{
-dim=world.getDimension(id)
-}catch(e){
-continue
-}
-
-let pearls=[];
-
-try{
-pearls=dim.getEntities({type:'minecraft:ender_pearl'})
-}catch(e){
-continue
-}
-
-for(const pearl of pearls){
-try{
-const p=pearl.location;
-
-const b=dim.getBlock({
-x:Math.floor(p.x),
-y:Math.floor(p.y),
-z:Math.floor(p.z)
-});
-
-const below=dim.getBlock({
-x:Math.floor(p.x),
-y:Math.floor(p.y)-1,
-z:Math.floor(p.z)
-});
-
-if(b?.typeId!=='minecraft:water'&&below?.typeId!=='minecraft:water')continue;
-
-const t=system.currentTick;
-const l=bounceAt.get('pearl'+pearl.id)||0;
-
-if(t-l<10)continue;
-
-bounceAt.set('pearl'+pearl.id,t);
-
-const v=pearl.getVelocity();
-
-pearl.applyImpulse({
-x:-v.x*.1,
-y:.42,
-z:-v.z*.1
-});
-
-dim.spawnParticle('minecraft:water_splash_particle',p);
-}catch(e){}
-}
-}
-},1);
-
+// Welcome and score
 world.afterEvents.playerSpawn.subscribe(ev=>{
-if(ev.initialSpawn){
-system.runTimeout(()=>{
-say(ev.player,'Test build loaded. Throw a disc and try the Tiny Villager item.')
-},30)
-}
+ if(ev.initialSpawn){
+  scores.set(ev.player.id,0);
+  message(ev.player,"§bUltimate Disc Tricks loaded!");
+  message(ev.player,"§7Throw a disc at the Trick Target!");
+ }
 });
-`;
+`);
 
-bp.file('scripts/main.js',script);
+ rp.file("texts/languages.json",JSON.stringify(["en_US"]));
+ rp.file("texts/en_US.lang",
+ "item.udt:iron_disc.name=Iron Disc\n"+
+ "item.udt:gold_disc.name=Gold Disc\n"+
+ "item.udt:diamond_disc.name=Diamond Disc\n"+
+ "item.udt:emerald_disc.name=Emerald Disc\n"+
+ "item.udt:crystal_disc.name=Crystal Disc\n"+
+ "tile.udt:trick_target.name=Trick Target\n"+
+ "tile.udt:disc_jukebox.name=Disc Jukebox\n"+
+ "tile.udt:irrigation_block.name=Irrigation Block\n"+
+ "tile.udt:crystal_block.name=Crystal Block\n"
+ );
 
-s.textContent='Packing Behavior Pack…';
-
-let bpb=await bp.generateAsync({type:'blob'});
-
-s.textContent='Packing Resource Pack…';
-
-let rpb=await rp.generateAsync({type:'blob'});
-
-out.file('Ultimate_Disc_Tricks_BP.mcpack',bpb);
-out.file('Ultimate_Disc_Tricks_RP.mcpack',rpb);
-
-let blob=await out.generateAsync({type:'blob'});
-let url=URL.createObjectURL(blob);
-
-a.href=url;
-a.style.display='block';
-
-let link=document.createElement('a');
-link.href=url;
-link.download='Ultimate_Disc_Tricks_Test.mcaddon';
-
-document.body.appendChild(link);
-link.click();
-link.remove();
-
-s.textContent='Done. If the download did not start, tap the SAVE THE .MCADDON link.';
-
-}catch(e){
-s.textContent='BUILD ERROR: '+e.message;
-console.error(e);
-}finally{
-b.disabled=false;
-}
+ return await zip.generateAsync({type:"blob",compression:"DEFLATE",compressionOptions:{level:6}});
 }
 
-$('#build').addEventListener('click',build);
+let objectUrl=null;
+build.addEventListener("click",async()=>{
+ build.disabled=true;
+ download.style.display="none";
+ status.textContent="Building addon...";
+ try{
+  const blob=await createAddon();
+  if(objectUrl)URL.revokeObjectURL(objectUrl);
+  objectUrl=URL.createObjectURL(blob);
+  download.href=objectUrl;
+  download.download="Ultimate_Disc_Tricks.mcaddon";
+  download.style.display="block";
+  status.textContent="Finished! Tap the green download button.";
+ }catch(e){
+  console.error(e);
+  status.textContent="BUILD ERROR: "+e.message;
+ }finally{
+  build.disabled=false;
+ }
+});
 </script>
 </body>
 </html>
