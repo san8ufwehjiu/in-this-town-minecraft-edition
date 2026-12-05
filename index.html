@@ -1,357 +1,263 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>In This Town - Minecraft Addon Generator</title>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-
-<style>
-*{box-sizing:border-box}
-body{
- margin:0;
- min-height:100vh;
- padding:20px;
- display:flex;
- align-items:center;
- justify-content:center;
- background:#0d0d12;
- color:white;
- font-family:Arial,sans-serif;
- text-align:center;
-}
-.card{
- width:100%;
- max-width:490px;
- padding:26px;
- background:#171721;
- border:2px solid #ff3030;
- border-radius:18px;
- box-shadow:0 12px 32px #0009;
-}
-h1{color:#ff4747;font-size:27px}
-p{color:#ccc;line-height:1.6}
-.steps{
- text-align:left;
- background:#101018;
- border:1px solid #383849;
- border-radius:10px;
- padding:15px;
- font-size:14px;
- color:#ccc;
-}
-li{margin-bottom:9px}
-button{
- width:100%;
- padding:17px;
- margin-top:18px;
- border:0;
- border-radius:10px;
- background:#ff3030;
- color:white;
- font-size:17px;
- font-weight:bold;
-}
-button:disabled{opacity:.6}
-.status{margin-top:15px;color:#6bff8e}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>In This Town Ultimate v4 - 100+ Stories, Fear Collector, Time Stopper, Mind Reader & Glitter Cannon</title>
+  <script src="https://cloudflare.com" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #09090e;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+      text-align: center;
+    }
+    .card {
+      background: #14141e;
+      border: 2px solid #ff2a2a;
+      border-radius: 16px;
+      padding: 26px;
+      max-width: 540px;
+      width: 100%;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+    }
+    h1 {
+      margin-top: 0;
+      margin-bottom: 8px;
+      font-size: 1.55rem;
+      color: #ff4747;
+    }
+    p {
+      color: #cccccc;
+      line-height: 1.5;
+      font-size: 0.94rem;
+      margin-bottom: 16px;
+    }
+    .features {
+      text-align: left;
+      background: #0e0e16;
+      border: 1px solid #2b2b3e;
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      font-size: 0.86rem;
+      color: #cccccc;
+    }
+    .features ul { margin: 0; padding-left: 18px; }
+    .features li { margin-bottom: 6px; }
+    button {
+      background: #ff2a2a;
+      color: #ffffff;
+      border: none;
+      padding: 16px 24px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border-radius: 10px;
+      cursor: pointer;
+      width: 100%;
+    }
+    button:active { transform: scale(0.98); }
+    .status {
+      margin-top: 14px;
+      font-size: 0.9rem;
+      color: #6bff8e;
+    }
+    #fallbackBox { margin-top: 14px; display: none; }
+    #fallbackLink {
+      display: inline-block;
+      background: #22c55e;
+      color: #000000;
+      font-weight: 800;
+      text-decoration: none;
+      padding: 12px 20px;
+      border-radius: 8px;
+    }
+  </style>
 </head>
-
 <body>
-<div class="card">
-<h1>IN THIS TOWN</h1>
+  <div class="card">
+    <h1>In This Town: Ultimate v4 (.mcaddon)</h1>
+    <p>
+      The complete compilation add-on with <strong>100+ Random Video Stories</strong>,
+      <strong>The Fear Collector</strong>, <strong>The Gear Person</strong>, <strong>The Time Stopper</strong>,
+      <strong>The Mind Reader</strong>, and a usable <strong>Glitter Cannon</strong>!
+    </p>
+    <div class="features">
+      <ul>
+        <li><strong>Slot 1 — Town Power Orb:</strong> Triggers the active story power (Black Shadow Hand, Gear Steal, Frog Curse, Glass Jail, Lightning Blink).</li>
+        <li><strong>Slot 2 — Glitter Cannon:</strong> Fires rapid glitter firework volleys and blasts NPCs away.</li>
+        <li><strong>Slot 3 — Time Stop &amp; Mind Reader:</strong> Freezes all nearby NPCs in time for 5 seconds and exposes their secret thoughts in chat!</li>
+        <li><strong>Slot 4 — Next Episode Remote:</strong> Tap anytime to jump to a brand-new random story and cast.</li>
+        <li><strong>Setup:</strong> Enable <strong>Beta APIs</strong> in World Experiments and activate both Behavior &amp; Resource packs.</li>
+      </ul>
+    </div>
+    <button id="buildBtn" type="button">Download InThisTown_Ultimate_v4.mcaddon</button>
+    <div class="status" id="status"></div>
+    <div id="fallbackBox">
+      <a id="fallbackLink" download="InThisTown_Ultimate_v4.mcaddon">Tap Here to Save InThisTown_Ultimate_v4.mcaddon</a>
+    </div>
+  </div>
 
-<p>
-Minecraft Bedrock Addon Generator<br>
-<strong>120+ Story Combinations</strong><br>
-Random Rules • Powers • Curses • NPC Characters
-</p>
-
-<div class="steps">
-<strong>Installation:</strong>
-<ol>
-<li>Tap Generate & Download.</li>
-<li>Wait for the .mcaddon file.</li>
-<li>Open the downloaded file with Minecraft.</li>
-<li>Activate BOTH Behavior and Resource Packs.</li>
-<li>Enter your world and wait for the first episode.</li>
-</ol>
-</div>
-
-<button id="buildBtn">GENERATE & DOWNLOAD .MCADDON</button>
-<div class="status" id="status"></div>
-</div>
-
-<script>
-function uuidv4(){
- return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,function(c){
-  const r=Math.random()*16|0;
-  const v=c==="x"?r:(r&3|8);
-  return v.toString(16);
- });
-}
-
-document.getElementById("buildBtn").addEventListener("click",async()=>{
- const btn=document.getElementById("buildBtn");
- const status=document.getElementById("status");
-
- btn.disabled=true;
- status.textContent="Building In This Town...";
-
- try{
-  if(typeof JSZip==="undefined"){
-   throw new Error("JSZip did not load. Check your internet connection.");
-  }
-
-  const bpUUID=uuidv4();
-  const bpDataUUID=uuidv4();
-  const bpScriptUUID=uuidv4();
-  const rpUUID=uuidv4();
-  const rpDataUUID=uuidv4();
-
-  const version=[1,0,0];
-
-  const bpManifest={
-   format_version:2,
-   header:{
-    name:"In This Town - Behavior Pack",
-    description:"Random town stories, powers, curses and NPCs",
-    uuid:bpUUID,
-    version:version,
-    min_engine_version:[1,21,0]
-   },
-   modules:[
-    {
-     type:"data",
-     uuid:bpDataUUID,
-     version:version
-    },
-    {
-     type:"script",
-     language:"javascript",
-     entry:"scripts/main.js",
-     uuid:bpScriptUUID,
-     version:version
+  <script>
+    function uuidv4() {
+      return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function(c) {
+        const r = Math.random() * 16 | 0;
+        const v = c === "x" ? r : (r & 0x3 | 0x8);
+        return v.toString(16);
+      });
     }
-   ],
-   dependencies:[
-    {
-     module_name:"@minecraft/server",
-     version:"1.14.0"
-    },
-    {
-     uuid:rpUUID,
-     version:version
+
+    function createSkinBase64(shirtColor, pantsColor, skinColor, eyeColor, visorColor, faceless) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 64;
+      canvas.height = 64;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = skinColor;
+      ctx.fillRect(0, 0, 64, 64);
+
+      if (faceless) {
+        ctx.fillStyle = "#08080c";
+        ctx.fillRect(8, 0, 8, 16);
+      } else {
+        ctx.fillStyle = "#1f1610";
+        ctx.fillRect(8, 0, 8, 8);
+        ctx.fillRect(8, 8, 8, 2);
+
+        if (visorColor) {
+          ctx.fillStyle = visorColor;
+          ctx.fillRect(8, 11, 8, 2);
+        } else {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(9, 11, 2, 1);
+          ctx.fillRect(13, 11, 2, 1);
+          ctx.fillStyle = eyeColor;
+          ctx.fillRect(10, 11, 1, 1);
+          ctx.fillRect(13, 11, 1, 1);
+        }
+      }
+
+      ctx.fillStyle = shirtColor;
+      ctx.fillRect(16, 16, 24, 16);
+
+      ctx.fillStyle = pantsColor;
+      ctx.fillRect(0, 16, 16, 16);
+      ctx.fillRect(16, 48, 16, 16);
+
+      ctx.fillStyle = shirtColor;
+      ctx.fillRect(40, 16, 16, 8);
+      ctx.fillRect(32, 48, 16, 8);
+
+      return canvas.toDataURL("image/png").split(",")[1];
     }
-   ]
-  };
 
-  const rpManifest={
-   format_version:2,
-   header:{
-    name:"In This Town - Resources",
-    description:"In This Town resource pack",
-    uuid:rpUUID,
-    version:version,
-    min_engine_version:[1,21,0]
-   },
-   modules:[
-    {
-     type:"resources",
-     uuid:rpDataUUID,
-     version:version
-    }
-   ]
-  };
+    document.getElementById("buildBtn").addEventListener("click", async function () {
+      const status = document.getElementById("status");
+      const fallbackBox = document.getElementById("fallbackBox");
+      const fallbackLink = document.getElementById("fallbackLink");
 
-  const mainScript=`
-import { world, system } from "@minecraft/server";
+      status.style.color = "#6bff8e";
+      status.textContent = "Building Ultimate v4 .mcaddon (100+ Stories, Characters & Custom Weapons)...";
 
-const STORIES = [
- {txt:"Everyone gets a SUPERPOWER based on their FEAR!",effect:"slow_falling",bot:"Fear Collector",gear:"minecraft:carved_pumpkin"},
- {txt:"TOUCHING someone steals their power!",effect:"speed",bot:"Marcus",gear:"minecraft:iron_helmet"},
- {txt:"The town is secretly full of FROGS!",effect:"jump_boost",bot:"Uncle Steve",gear:"minecraft:turtle_helmet"},
- {txt:"A mysterious glitter storm has arrived!",effect:"haste",bot:"Maya",gear:"minecraft:golden_helmet"},
- {txt:"The town police are watching everyone!",effect:"slowness",bot:"Officer Pink",gear:"minecraft:diamond_helmet"},
- {txt:"A SHADOW PORTAL has appeared!",effect:"blindness",bot:"Shadow Oliver",gear:"minecraft:netherite_helmet"},
- {txt:"Everyone must maintain eye contact!",effect:"slowness",bot:"Mr Grub",gear:"minecraft:chainmail_helmet"},
- {txt:"Every step makes you STRONGER!",effect:"strength",bot:"Tanner",gear:"minecraft:golden_helmet"},
- {txt:"A MASSIVE GRAVITY STORM has arrived!",effect:"slow_falling",bot:null,gear:"minecraft:elytra"},
- {txt:"The slowest runner gets SUPER SPEED!",effect:"speed",bot:"Olly",gear:"minecraft:leather_helmet"}
-];
+      try {
+        if (typeof JSZip === "undefined") {
+          throw new Error("JSZip failed to load. Check internet connection.");
+        }
 
-const TWISTS = [
- "The Fear Collector is watching!",
- "Only ONE person has no power!",
- "The Mayor has declared a lockdown!",
- "Nobody can remove their helmet!",
- "The winner rules the town!",
- "Your shadow is alive!",
- "The whole town is counting down!",
- "Breaking the rules has consequences!",
- "The sky has turned pitch black!",
- "Your power is getting stronger!",
- "A mysterious stranger has arrived!",
- "Nobody remembers yesterday!"
-];
+        const bpUuid = uuidv4();
+        const rpUuid = uuidv4();
 
-let currentStory=null;
-let currentTwist=null;
+        const bpManifest = {
+          format_version: 2,
+          header: {
+            name: "In This Town Ultimate v4 - BP",
+            description: "100+ Stories, Fear Collector, Time Stopper, Mind Reader & Glitter Cannon",
+            uuid: bpUuid,
+            version:,
+            min_engine_version: [1, 21, 0]
+          },
+          modules: [
+            { type: "data", uuid: uuidv4(), version: [4, 0, 0] },
+            { type: "script", language: "javascript", entry: "scripts/main.js", uuid: uuidv4(), version: [4, 0, 0] }
+          ],
+          dependencies: [
+            { module_name: "@minecraft/server", version: "1.14.0" },
+            { uuid: rpUuid, version: [4, 0, 0] }
+          ]
+        };
 
-function randomItem(array){
- return array[Math.floor(Math.random()*array.length)];
-}
+        const rpManifest = {
+          format_version: 2,
+          header: {
+            name: "In This Town Ultimate v4 - RP",
+            description: "All Character Skins, Models & Custom Item Icons",
+            uuid: rpUuid,
+            version:,
+            min_engine_version: [1, 21, 0]
+          },
+          modules: [
+            { type: "resources", uuid: uuidv4(), version: [4, 0, 0] }
+          ]
+        };
 
-function clearBots(dimension){
- try{
-  const bots=dimension.getEntities({tags:["town_bot"]});
-  for(const bot of bots){
-   try{bot.remove()}catch(e){}
-  }
- }catch(e){}
-}
-
-function spawnBot(player,story){
- if(!story.bot)return;
-
- try{
-  const loc=player.location;
-  const bot=player.dimension.spawnEntity(
-   "minecraft:villager_v2",
-   {
-    x:loc.x+Math.random()*8-4,
-    y:loc.y+1,
-    z:loc.z+Math.random()*8-4
-   }
-  );
-
-  bot.nameTag="§c"+story.bot;
-  bot.addTag("town_bot");
-  bot.addEffect("speed",400,{
-   amplifier:1,
-   showParticles:false
-  });
- }catch(e){
-  console.warn("Town NPC could not spawn: "+e);
- }
-}
-
-function startNewEpisode(){
- const players=world.getPlayers();
-
- if(players.length===0)return;
-
- currentStory=randomItem(STORIES);
- currentTwist=randomItem(TWISTS);
-
- const dimensions=[];
-
- for(const player of players){
-  if(!dimensions.includes(player.dimension)){
-   dimensions.push(player.dimension);
-  }
- }
-
- for(const dimension of dimensions){
-  clearBots(dimension);
- }
-
- for(const player of players){
-  try{
-   player.onScreenDisplay.setTitle(
-    "§l§cIN THIS TOWN...",
-    {
-     fadeInDuration:5,
-     stayDuration:80,
-     fadeOutDuration:15,
-     subtitle:"§f"+currentStory.txt
-    }
-   );
-
-   player.sendMessage(
-    "§e[Narrator] §f"+currentStory.txt+
-    " §7— "+currentTwist
-   );
-
-   player.playSound("random.levelup");
-
-   try{
-    player.addEffect(currentStory.effect,360,{
-     amplifier:2,
-     showParticles:true
-    });
-   }catch(e){
-    console.warn("Effect failed: "+e);
-   }
-
-   if(currentStory.gear){
-    try{
-     player.runCommand(
-      "replaceitem entity @s slot.armor.head 0 "+
-      currentStory.gear
-     );
-    }catch(e){}
-   }
-
-   spawnBot(player,currentStory);
-
-  }catch(e){
-   console.warn("Player episode error: "+e);
-  }
- }
-}
-
-system.runTimeout(()=>{
- startNewEpisode();
-},100);
-
-system.runInterval(()=>{
- startNewEpisode();
-},400);
-
-console.warn("IN THIS TOWN loaded successfully!");
-`;
-
-  const zip=new JSZip();
-
-  const bp=zip.folder("InThisTown_BP");
-  bp.file("manifest.json",JSON.stringify(bpManifest,null,2));
-  bp.folder("scripts").file("main.js",mainScript);
-
-  const rp=zip.folder("InThisTown_RP");
-  rp.file("manifest.json",JSON.stringify(rpManifest,null,2));
-
-  status.textContent="Creating downloadable addon...";
-
-  const blob=await zip.generateAsync({
-   type:"blob",
-   compression:"DEFLATE",
-   compressionOptions:{level:6}
-  });
-
-  const url=URL.createObjectURL(blob);
-  const link=document.createElement("a");
-
-  link.href=url;
-  link.download="InThisTown.mcaddon";
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-
-  status.textContent="Addon generated! Check your Downloads folder.";
-
-  setTimeout(()=>URL.revokeObjectURL(url),60000);
-
- }catch(error){
-  console.error(error);
-  status.textContent="ERROR: "+error.message;
- }finally{
-  btn.disabled=false;
- }
-});
-</script>
-</div>
-</body>
-</html>
+        const bpNpcEntity = {
+          format_version: "1.20.80",
+          "minecraft:entity": {
+            description: {
+              identifier: "town:npc",
+              is_spawnable: true,
+              is_summonable: true,
+              is_experimental: false
+            },
+            component_groups: {
+              "town:red_team": { "minecraft:variant": { value: 0 } },
+              "town:pink_team": { "minecraft:variant": { value: 1 } },
+              "town:collector": { "minecraft:variant": { value: 2 }, "minecraft:scale": { value: 1.2 } },
+              "town:police": { "minecraft:variant": { value: 3 } },
+              "town:gear_person": { "minecraft:variant": { value: 4 } },
+              "town:time_stopper": { "minecraft:variant": { value: 5 } },
+              "town:mind_reader": { "minecraft:variant": { value: 6 } },
+              "town:oliver": { "minecraft:variant": { value: 0 }, "minecraft:scale": { value: 0.85 } },
+              "town:hunter_ai": {
+                "minecraft:attack": { damage: 2 },
+                "minecraft:behavior.melee_attack": { priority: 1, speed_multiplier: 1.25, track_target: true },
+                "minecraft:behavior.nearest_attackable_target": {
+                  priority: 1,
+                  reselect_targets: true,
+                  within_radius: 26.0,
+                  entity_types: [
+                    { filters: { test: "is_family", subject: "other", value: "player" }, max_dist: 26.0 }
+                  ]
+                }
+              }
+            },
+            components: {
+              "minecraft:type_family": { family: ["town_npc", "player_like"] },
+              "minecraft:collision_box": { width: 0.6, height: 1.8 },
+              "minecraft:health": { value: 50, max: 50 },
+              "minecraft:movement": { value: 0.31 },
+              "minecraft:navigation.walk": { can_path_over_water: true, avoid_water: false },
+              "minecraft:movement.basic": {},
+              "minecraft:jump.static": {},
+              "minecraft:can_climb": {},
+              "minecraft:physics": {},
+              "minecraft:pushable": { is_pushable: true, is_pushable_by_piston: true },
+              "minecraft:nameable": { always_show: true, allow_name_tag_renaming: true },
+              "minecraft:behavior.random_stroll": { priority: 4, speed_multiplier: 1.0 },
+              "minecraft:behavior.look_at_player": { priority: 3, look_distance: 15.0, probability: 0.85 },
+              "minecraft:behavior.random_look_around": { priority: 5 }
+            },
+            events: {
+              "town:set_red": { add: { component_groups: ["town:red_team"] } },
+              "town:set_pink": { add: { component_groups: ["town:pink_team"] } },
+              "town:set_oliver": { add: { component_groups: ["town:oliver"] } },
+              "town:set_collector": { add: { component_groups: ["town:collector", "town:hunter_ai"] } },
+              "town:set_police": { add: { component_groups: ["town:police", "town:hunter_ai"] } },
