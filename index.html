@@ -4,539 +4,227 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Throwing Discs + Offhand Anything</title>
-
-<!-- Correct JSZip library -->
+<title>Decorative Discs Addon Generator</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#10121b;color:white;
- font-family:Arial,sans-serif;padding:20px
-}
-.wrap{max-width:560px;margin:auto}
-.panel{
- background:#1c2030;border:1px solid #343b53;
- border-radius:16px;padding:20px;margin-bottom:14px
-}
-h1{margin:0 0 10px;color:#38bdf8;font-size:25px}
-ul{padding-left:20px;color:#d1d6e5;line-height:1.7;font-size:14px}
-button{
- width:100%;border:0;border-radius:12px;padding:16px;
- background:#0284c7;color:white;font-size:17px;
- font-weight:bold;cursor:pointer
-}
+body{margin:0;background:#101522;color:#fff;font-family:Arial,sans-serif;padding:20px}
+.container{max-width:650px;margin:auto}
+h1{font-size:29px;margin-bottom:8px}
+.sub{color:#aebbd0;line-height:1.5}
+.panel{background:#1c2638;border:1px solid #34435c;border-radius:16px;padding:20px;margin-top:18px}
+.items{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:16px}
+.item{background:#27364c;padding:14px;border-radius:12px;text-align:center}
+.disc{width:54px;height:54px;border-radius:50%;margin:0 auto 10px;border:7px solid #aab5c4;box-shadow:inset 0 0 0 3px #182333,0 3px 8px #0008}
+.wood{background:#a66b37;border-color:#d6a36c}
+.copper{background:#b96d43;border-color:#e5a078}
+.rebel{background:#bd333d;border-color:#f05c64}
+.harvest{background:#5c9b4a;border-color:#a8d17b}
+.prism{background:#7664c7;border-color:#b8a8ff}
+.swap{background:#327fae;border-color:#8ed8ff}
+button{width:100%;border:0;border-radius:12px;padding:17px;background:#35c878;color:#092315;font-weight:bold;font-size:17px;margin-top:18px}
 button:disabled{opacity:.5}
-#status{color:#6bff8e;margin-top:12px;font-size:14px}
-#dl{
- display:none;margin-top:12px;background:#22c55e;color:#000;
- padding:14px;border-radius:10px;text-align:center;
- text-decoration:none;font-weight:bold
-}
-.small{font-size:12px;color:#9ca3af;line-height:1.5}
+#status{margin-top:15px;line-height:1.5;color:#c8d5e8;overflow-wrap:anywhere}
+#backup{display:none;background:#263e5d;color:white;padding:15px;border-radius:12px;margin-top:15px;text-align:center;text-decoration:none;font-weight:bold}
+.note{font-size:13px;color:#aebbd0;line-height:1.5}
 </style>
 </head>
-
 <body>
-<div class="wrap">
+<div class="container">
+<h1>DISC COLLECTION</h1>
+<p class="sub">Decorative Discs + Offhand Items<br>Minecraft Bedrock Addon Generator</p>
+
 <div class="panel">
-
-<h1>THROWING DISCS + OFFHAND ANYTHING</h1>
-
-<p>Includes 5 custom throwable discs and Bedrock Offhand Freedom!</p>
-
-<ul>
-<li><b>Offhand Anything:</b> Sneak and use an item to swap it into your offhand.</li>
-<li><b>Wooden Disc:</b> Throwable disc.</li>
-<li><b>Rebounding Disc:</b> Bounces off walls.</li>
-<li><b>Farm Harvester:</b> Breaks nearby crops.</li>
-<li><b>Waxed Copper Ring:</b> Bounces on water.</li>
-<li><b>Pressed Disc:</b> Plays a sound when thrown.</li>
-<li><b>Offhand Swapper:</b> Swaps your first hotbar slot with your offhand.</li>
-</ul>
-
-<button id="btn">DOWNLOAD .MCADDON</button>
-
-<div id="status">Ready to build your addon!</div>
-
-<a id="dl" download="ThrowingDiscs_Offhand.mcaddon">
-TAP HERE TO SAVE .MCADDON
-</a>
-
-<p class="small">
-Minecraft Bedrock 1.21+ / 26.x.
-The script uses the Minecraft Script API. Enable the required script features if Minecraft requests them.
-</p>
-
+<h2>Included items</h2>
+<div class="items">
+<div class="item"><div class="disc wood"></div>Wood Disc</div>
+<div class="item"><div class="disc copper"></div>Copper Disc</div>
+<div class="item"><div class="disc rebel"></div>Ruby Disc</div>
+<div class="item"><div class="disc harvest"></div>Nature Disc</div>
+<div class="item"><div class="disc prism"></div>Prism Disc</div>
+<div class="item"><div class="disc swap"></div>Offhand Disc</div>
 </div>
+</div>
+
+<div class="panel">
+<h2>Build your addon</h2>
+<p class="note">The generator creates one .mcaddon containing both packs. The custom items include decorative textures and offhand wearable support.</p>
+<button id="download" onclick="buildAddon()">DOWNLOAD .MCADDON</button>
+<div id="status">Ready to build your addon.</div>
+<a id="backup" href="#" download="Decorative_Discs.mcaddon">TAP HERE TO SAVE YOUR MCADDON</a>
+</div>
+<p class="note">Minecraft Bedrock 1.21+ • Internet connection required to load JSZip. This is a non-combat decorative addon.</p>
 </div>
 
 <script>
-"use strict";
-
-const uid=()=>
-"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{
- const r=Math.random()*16|0;
- return(c==="x"?r:(r&3|8)).toString(16);
-});
-
-const J=o=>JSON.stringify(o,null,2);
-
-function ringIcon(outer,inner,hollow){
- const c=document.createElement("canvas");
- c.width=32;c.height=32;
- const x=c.getContext("2d");
-
- x.fillStyle=outer;
- x.beginPath();x.arc(16,16,15,0,Math.PI*2);x.fill();
-
- x.fillStyle=inner;
- x.beginPath();x.arc(16,16,9,0,Math.PI*2);x.fill();
-
- if(hollow){
-  x.clearRect(12,12,8,8);
- }else{
-  x.fillStyle="#111";
-  x.fillRect(14,14,4,4);
- }
-
- return c.toDataURL("image/png").split(",")[1];
-}
-
-function swapIcon(){
- const c=document.createElement("canvas");
- c.width=32;c.height=32;
- const x=c.getContext("2d");
-
- x.fillStyle="#1e1b4b";
- x.fillRect(0,0,32,32);
-
- x.fillStyle="#38bdf8";
- x.fillRect(5,7,22,7);
-
- x.fillStyle="#f472b6";
- x.fillRect(5,19,22,7);
-
- return c.toDataURL("image/png").split(",")[1];
-}
-
-const mainScript = `
-import { world, system, EquipmentSlot } from "@minecraft/server";
-
-const activeDiscs = [];
-
-function swapMainAndOffhand(player, slotIndex) {
- try {
-  const inv = player.getComponent("minecraft:inventory").container;
-  const eq = player.getComponent("minecraft:equippable");
-
-  const mainItem = inv.getItem(slotIndex);
-  const offItem = eq.getEquipment(EquipmentSlot.Offhand);
-
-  eq.setEquipment(EquipmentSlot.Offhand, mainItem);
-  inv.setItem(slotIndex, offItem);
-
-  player.playSound("armor.equip_generic");
-
-  player.onScreenDisplay.setActionBar(
-   "§d[Offhand] Swapped to Offhand!"
-  );
- } catch(e) {}
-}
-
-world.afterEvents.playerSpawn.subscribe(ev => {
- if (!ev.initialSpawn) return;
-
- const p = ev.player;
-
- const items = [
-  "disc:wooden",
-  "disc:rebound",
-  "disc:harvester",
-  "disc:copper_ring",
-  "disc:pressed",
-  "disc:offhand_swap"
- ];
-
- for(let i=0;i<items.length;i++){
-  try {
-   p.runCommandAsync(
-    "replaceitem entity @s slot.hotbar " + i + " " + items[i] + " 1"
-   );
-  } catch(e) {}
- }
-});
-
-world.afterEvents.itemUse.subscribe(ev => {
- const p = ev.source;
- const id = ev.itemStack?.typeId;
-
- if(!id || !p || !p.isValid()) return;
-
- if(id === "disc:offhand_swap"){
-  swapMainAndOffhand(p,0);
-  return;
- }
-
- if(p.isSneaking && !id.startsWith("disc:")){
-  swapMainAndOffhand(p,p.selectedSlotIndex);
-  return;
- }
-
- if(!id.startsWith("disc:")) return;
-
- const type = id.split(":")[1];
- const v = p.getViewDirection();
- const l = p.location;
- const d = p.dimension;
-
- try {
-  const ent = d.spawnEntity("minecraft:armor_stand",{
-   x:l.x+v.x*1.5,
-   y:l.y+1.2,
-   z:l.z+v.z*1.5
-  });
-
-  ent.addTag("thrown_disc");
-
-  ent.runCommandAsync(
-   "replaceitem entity @s slot.weapon.mainhand 0 " + id
-  );
-
-  ent.runCommandAsync(
-   "effect @s invisibility 9999 1 true"
-  );
-
-  activeDiscs.push({
-   ent,
-   owner:p,
-   type,
-   vx:v.x*1.35,
-   vy:v.y*0.9+0.15,
-   vz:v.z*1.35,
-   life:140,
-   hit:[]
-  });
-
-  p.playSound("random.bow");
-
-  if(type === "pressed"){
-   try {
-    d.playSound("record.pigstep",l);
-   } catch(e) {}
-  }
-
- } catch(e) {}
-});
-
-system.runInterval(()=>{
- for(let i=activeDiscs.length-1;i>=0;i--){
-  const disc=activeDiscs[i];
-
-  try {
-   if(!disc.ent.isValid() || disc.life--<=0){
-    if(disc.ent.isValid()) disc.ent.remove();
-    activeDiscs.splice(i,1);
-    continue;
-   }
-
-   const d=disc.ent.dimension;
-   const l=disc.ent.location;
-
-   const nx=l.x+disc.vx;
-   const ny=l.y+disc.vy;
-   const nz=l.z+disc.vz;
-
-   const blk=d.getBlock({
-    x:Math.floor(nx),
-    y:Math.floor(ny),
-    z:Math.floor(nz)
-   });
-
-   if(blk && blk.typeId==="minecraft:water"
-      && disc.type==="copper_ring"){
-    disc.vy=Math.abs(disc.vy)*0.85+0.25;
-   }
-   else if(blk && !blk.isAir && !blk.isLiquid){
-    if(disc.type==="rebound"){
-     disc.vx=-disc.vx;
-     disc.vz=-disc.vz;
-     disc.vy=0.25;
-     d.playSound("note.pling",l);
-    }else{
-     disc.ent.remove();
-     activeDiscs.splice(i,1);
-     continue;
-    }
-   }else{
-    disc.vy-=0.025;
-   }
-
-   // Damage nearby mobs and prevent repeated hits
-   const nearby=d.getEntities({
-    location:l,
-    maxDistance:1.7
-   });
-
-   for(const target of nearby){
-    if(target.id===disc.ent.id) continue;
-    if(target.id===disc.owner.id) continue;
-    if(target.typeId==="minecraft:armor_stand") continue;
-    if(disc.hit.includes(target.id)) continue;
-
-    try {
-     const health=target.getComponent("minecraft:health");
-     if(health){
-      health.applyDamage(
-       disc.type==="copper_ring"?10:5
-      );
-      disc.hit.push(target.id);
-
-      if(disc.type!=="rebound"){
-       disc.ent.remove();
-       activeDiscs.splice(i,1);
-       break;
-      }
-     }
-    }catch(e){}
-   }
-
-   if(!activeDiscs.includes(disc)) continue;
-
-   disc.ent.teleport({
-    x:l.x+disc.vx,
-    y:l.y+disc.vy,
-    z:l.z+disc.vz
-   },{
-    rotation:{
-     x:0,
-     y:(disc.life*35)%360
-    }
-   });
-
-   // Farm harvesting
-   if(disc.type==="harvester"){
-    for(let ox=-1;ox<=1;ox++){
-     for(let oz=-1;oz<=1;oz++){
-      const b=d.getBlock({
-       x:Math.floor(l.x)+ox,
-       y:Math.floor(l.y),
-       z:Math.floor(l.z)+oz
-      });
-
-      if(!b) continue;
-
-      const id=b.typeId;
-
-      if(
-       id.includes("reeds") ||
-       id.includes("wheat") ||
-       id.includes("carrots") ||
-       id.includes("potatoes")
-      ){
-       try {
-        disc.owner.runCommandAsync(
-         "setblock "+b.x+" "+b.y+" "+b.z+" air destroy"
-        );
-       }catch(e){}
-      }
-     }
-    }
-   }
-
-  }catch(e){
-   try {disc.ent.remove();}catch(err){}
-   activeDiscs.splice(i,1);
-  }
- }
-},1);
-`;
-
-async function buildPack(folder,name,description,type,version,engine){
- const zip=new JSZip();
-
- const manifest={
-  format_version:2,
-  header:{
-   name,
-   description,
-   uuid:uid(),
-   version,
-   min_engine_version:engine
-  },
-  modules:type==="BP"?[
-   {
-    type:"data",
-    uuid:uid(),
-    version
-   },
-   {
-    type:"script",
-    language:"javascript",
-    uuid:uid(),
-    version,
-    entry:"scripts/main.js"
-   }
-  ]:[
-   {
-    type:"resources",
-    uuid:uid(),
-    version
-   }
-  ]
- };
-
- if(type==="BP"){
-  manifest.dependencies=[
-   {
-    module_name:"@minecraft/server",
-    version:"1.14.0"
-   }
-  ];
-  manifest.dependencies.push({
-   uuid:folder.rpId,
-   version
-  });
-
-  zip.file("scripts/main.js",mainScript);
- }else{
-  manifest.dependencies=[{
-   uuid:folder.bpId,
-   version
-  }];
- }
-
- zip.file("manifest.json",J(manifest));
-
- if(type==="RP"){
-  const atlas={
-   resource_pack_name:"ThrowingDiscs",
-   texture_name:"atlas.items",
-   texture_data:{}
-  };
-
-  const items=[
-   ["d_wood","#b45309","#d97706",false],
-   ["d_reb","#dc2626","#fca5a5",false],
-   ["d_harv","#16a34a","#86efac",false],
-   ["d_cop","#c2410c","#5eead4",true],
-   ["d_pres","#1e293b","#a855f7",false]
-  ];
-
-  for(const [tx,c1,c2,hollow] of items){
-   zip.file(
-    "textures/items/"+tx+".png",
-    ringIcon(c1,c2,hollow),
-    {base64:true}
-   );
-
-   atlas.texture_data[tx]={
-    textures:"textures/items/"+tx
-   };
-  }
-
-  zip.file(
-   "textures/items/d_swap.png",
-   swapIcon(),
-   {base64:true}
-  );
-
-  atlas.texture_data.d_swap={
-   textures:"textures/items/d_swap"
-  };
-
-  zip.file("textures/item_texture.json",J(atlas));
- }
-
- return zip.generateAsync({
-  type:"uint8array",
-  compression:"DEFLATE",
-  compressionOptions:{level:6}
+const items=[
+ {id:"wood_disc",name:"Wood Disc",texture:"disc_wood",style:"wood"},
+ {id:"copper_disc",name:"Copper Disc",texture:"disc_copper",style:"copper"},
+ {id:"ruby_disc",name:"Ruby Disc",texture:"disc_ruby",style:"ruby"},
+ {id:"nature_disc",name:"Nature Disc",texture:"disc_nature",style:"nature"},
+ {id:"prism_disc",name:"Prism Disc",texture:"disc_prism",style:"prism"},
+ {id:"offhand_disc",name:"Offhand Disc",texture:"disc_offhand",style:"offhand"}
+];
+
+function uuid(){
+ return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{
+  const r=Math.random()*16|0;
+  return (c==="x"?r:(r&3|8)).toString(16);
  });
 }
 
-document.getElementById("btn").addEventListener("click",async()=>{
- const btn=document.getElementById("btn");
- const st=document.getElementById("status");
- const dl=document.getElementById("dl");
+function makeTexture(style){
+ const canvas=document.createElement("canvas");
+ canvas.width=canvas.height=64;
+ const ctx=canvas.getContext("2d");
+ const colors={
+  wood:["#754321","#c58a4e","#e0b477"],
+  copper:["#884329","#c87548","#f0ad76"],
+  ruby:["#641b2c","#bd3048","#ff7785"],
+  nature:["#244c2d","#559b45","#b4df77"],
+  prism:["#49318a","#9271e8","#d6c4ff"],
+  offhand:["#174b70","#348fc0","#a0e8ff"]
+ }[style];
+ ctx.clearRect(0,0,64,64);
+ ctx.fillStyle=colors[0];
+ ctx.beginPath();ctx.arc(32,32,29,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=colors[1];
+ ctx.beginPath();ctx.arc(32,32,23,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=colors[2];
+ ctx.beginPath();ctx.arc(32,32,15,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=colors[0];
+ ctx.beginPath();ctx.arc(32,32,7,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle=colors[2];
+ ctx.lineWidth=2;
+ ctx.beginPath();ctx.arc(32,32,27,0,Math.PI*2);ctx.stroke();
+ return canvas.toDataURL("image/png").split(",")[1];
+}
 
- btn.disabled=true;
- dl.style.display="none";
-
+async function buildAddon(){
+ const button=document.getElementById("download");
+ const status=document.getElementById("status");
+ const backup=document.getElementById("backup");
+ button.disabled=true;
+ backup.style.display="none";
+ status.textContent="Building your addon...";
  try{
-  if(typeof JSZip==="undefined"){
-   throw new Error("JSZip did not load. Check your internet connection.");
+  if(typeof JSZip==="undefined") throw new Error("JSZip did not load. Check your internet connection and refresh the page.");
+
+  const bpUUID=uuid();
+  const rpUUID=uuid();
+  const bpModule=uuid();
+  const rpModule=uuid();
+
+  const bp=new JSZip();
+  const rp=new JSZip();
+
+  bp.file("manifest.json",JSON.stringify({
+   format_version:2,
+   header:{
+    name:"Decorative Discs - Behavior",
+    description:"Custom decorative disc items",
+    uuid:bpUUID,
+    version:[1,0,0],
+    min_engine_version:[1,21,0]
+   },
+   modules:[{
+    type:"data",
+    uuid:bpModule,
+    version:[1,0,0]
+   }],
+   dependencies:[{
+    uuid:rpUUID,
+    version:[1,0,0]
+   }]
+  },null,2));
+
+  rp.file("manifest.json",JSON.stringify({
+   format_version:2,
+   header:{
+    name:"Decorative Discs - Resources",
+    description:"Textures for Decorative Discs",
+    uuid:rpUUID,
+    version:[1,0,0],
+    min_engine_version:[1,21,0]
+   },
+   modules:[{
+    type:"resources",
+    uuid:rpModule,
+    version:[1,0,0]
+   }]
+  },null,2));
+
+  const textureData={};
+  for(const item of items){
+   textureData[item.texture]={
+    textures:"textures/items/"+item.texture
+   };
+
+   const itemJSON={
+    format_version:"1.21.50",
+    "minecraft:item":{
+     description:{
+      identifier:"discs:"+item.id,
+      menu_category:{category:"equipment"}
+     },
+     components:{
+      "minecraft:display_name":{value:item.name},
+      "minecraft:icon":{texture:item.texture},
+      "minecraft:max_stack_size":64,
+      "minecraft:wearable":{
+       slot:"slot.weapon.offhand"
+      }
+     }
+    }
+   };
+
+   bp.file("items/"+item.id+".json",JSON.stringify(itemJSON,null,2));
+   rp.file("textures/items/"+item.texture+".png",makeTexture(item.style),{base64:true});
   }
 
-  st.textContent="Creating Behavior Pack...";
+  rp.file("textures/item_texture.json",JSON.stringify({
+   resource_pack_name:"Decorative Discs",
+   texture_name:"atlas.items",
+   texture_data:textureData
+  },null,2));
 
-  const version=[1,1,0];
-  const engine=[1,21,0];
+  status.textContent="Packaging Behavior Pack...";
+  const bpBlob=await bp.generateAsync({type:"blob"});
 
-  const bpId=uid();
-  const rpId=uid();
+  status.textContent="Packaging Resource Pack...";
+  const rpBlob=await rp.generateAsync({type:"blob"});
 
-  const ids={bpId,rpId};
+  const finalZip=new JSZip();
+  finalZip.file("DecorativeDiscs_BP.mcpack",bpBlob);
+  finalZip.file("DecorativeDiscs_RP.mcpack",rpBlob);
 
-  const outer=new JSZip();
-
-  const bpZip=await buildPack(
-   ids,
-   "Throwing Discs + Offhand BP",
-   "Throwing Discs and Offhand Anything",
-   "BP",
-   version,
-   engine
-  );
-
-  st.textContent="Creating Resource Pack...";
-
-  const rpZip=await buildPack(
-   ids,
-   "Throwing Discs + Offhand RP",
-   "Custom Throwing Disc Textures",
-   "RP",
-   version,
-   engine
-  );
-
-  // A .mcaddon is a ZIP containing the two .mcpack files.
-  outer.file("ThrowingDiscs_BP.mcpack",bpZip);
-  outer.file("ThrowingDiscs_RP.mcpack",rpZip);
-
-  st.textContent="Compressing addon...";
-
-  const blob=await outer.generateAsync({
+  status.textContent="Creating your .mcaddon file...";
+  const finalBlob=await finalZip.generateAsync({
    type:"blob",
-   mimeType:"application/zip",
-   compression:"DEFLATE",
-   compressionOptions:{level:6}
+   mimeType:"application/octet-stream"
   });
 
-  const url=URL.createObjectURL(blob);
+  const url=URL.createObjectURL(finalBlob);
+  backup.href=url;
+  backup.download="Decorative_Discs.mcaddon";
+  backup.style.display="block";
 
-  dl.href=url;
-  dl.download="ThrowingDiscs_Offhand.mcaddon";
-  dl.style.display="block";
-
-  // Attempt automatic download
   const a=document.createElement("a");
   a.href=url;
-  a.download="ThrowingDiscs_Offhand.mcaddon";
+  a.download="Decorative_Discs.mcaddon";
+  a.style.display="none";
   document.body.appendChild(a);
   a.click();
   a.remove();
 
-  st.textContent="Addon built successfully! If download did not start, tap the green button below.";
-
- }catch(e){
-  console.error(e);
-  st.textContent="ERROR: "+e.message;
+  status.textContent="Your addon is ready! If the download did not start, tap the backup link below.";
+ }catch(error){
+  console.error(error);
+  status.textContent="Download error: "+error.message;
  }finally{
-  btn.disabled=false;
+  button.disabled=false;
  }
-});
+}
 </script>
 </body>
 </html>
