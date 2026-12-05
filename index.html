@@ -3,411 +3,231 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ultimate Disc Tricks Addon Builder</title>
+<title>Ultimate Disc Tricks Test Builder</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
-*{box-sizing:border-box}
-body{margin:0;padding:18px;background:#101725;color:#f5f7fb;font-family:Arial,sans-serif}
-main{max-width:700px;margin:auto}
-h1{font-size:27px;margin:8px 0}
-p{color:#c1cce0;line-height:1.5}
-.panel{background:#1c2a40;border:1px solid #344864;border-radius:15px;padding:18px;margin:16px 0}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.tile{background:#2b3d57;border-radius:10px;padding:12px;font-size:14px}
-.tile b{display:block;margin-bottom:4px}
-button{width:100%;padding:17px;border:0;border-radius:12px;background:#43d18b;color:#092719;font-weight:800;font-size:17px}
-button:disabled{opacity:.55}
-#status{margin-top:13px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
-#backup{display:none;margin-top:12px;padding:15px;border-radius:10px;background:#315d91;color:white;text-align:center;text-decoration:none;font-weight:bold}
-.small{font-size:12px;color:#aebbd0}
+body{margin:0;padding:18px;background:#101725;color:#f4f7ff;font:16px Arial}
+main{max-width:720px;margin:auto}
+section{background:#1c2a40;border:1px solid #40516b;border-radius:14px;padding:16px;margin:14px 0}
+button{width:100%;padding:16px;border:0;border-radius:10px;background:#42d392;color:#082719;font-size:17px;font-weight:bold}
+#status{white-space:pre-wrap;line-height:1.5;margin-top:12px}
+a{display:none;background:#315d91;color:white;padding:14px;border-radius:9px;text-align:center;margin-top:12px}
+small{color:#b7c4d9;line-height:1.5}
 </style>
 </head>
 <body>
 <main>
-<h1>ULTIMATE DISC TRICKS</h1>
-<p>Combined Bedrock addon builder • prototype test build</p>
+<h1>ULTIMATE DISC TRICKS — TEST BUILD</h1>
+<p>New test build with custom disc entities and a tiny villager helper.</p>
 
-<div class="panel">
-<h2>What's included</h2>
-<div class="grid">
-<div class="tile"><b>🥏 Disc collection</b>Iron, wood, copper, ruby, nature and prism discs</div>
-<div class="tile"><b>🎯 Wii-style target</b>Throw discs at the target for points</div>
-<div class="tile"><b>🔄 Offhand swapper</b>Swap selected hotbar item with offhand</div>
-<div class="tile"><b>💎 Extra collection</b>Crystal and gem items</div>
-<div class="tile"><b>🧱 Custom blocks</b>Target, crystal, jukebox-style and irrigation-style blocks</div>
-<div class="tile"><b>💧 Water-skip pearls</b>Prototype bounce effect when a pearl reaches water surface</div>
-</div>
-</div>
+<section>
+<h2>Included in this test</h2>
+<ul>
+<li>Custom disc projectile entity with its own flat disc model and texture.</li>
+<li>Wall-hit bounce attempt using the projectile block-hit event.</li>
+<li>Tiny Villager item that summons a small friendly helper.</li>
+<li>Custom item atlas and distinct item textures.</li>
+<li>Ender-pearl water-skip script retained as a prototype.</li>
+<li>Target block scoring and offhand swapper retained.</li>
+</ul>
+</section>
 
-<div class="panel">
-<h2>Build your .mcaddon</h2>
-<p>This generates one file containing a Behavior Pack and Resource Pack. Use a copy of your world when testing.</p>
-<button id="build" onclick="buildAddon()">BUILD AND DOWNLOAD .MCADDON</button>
-<div id="status">Ready to build.</div>
-<a id="backup" download="Ultimate_Disc_Tricks.mcaddon">TAP HERE TO SAVE THE ADDON</a>
-</div>
+<section>
+<h2>Build addon</h2>
+<p>Tap once, then if iOS does not open Minecraft automatically, tap the backup link.</p>
+<button id="build">BUILD .MCADDON</button>
+<div id="status">Ready.</div>
+<a id="backup" download="Ultimate_Disc_Tricks_Test.mcaddon">SAVE THE .MCADDON</a>
+</section>
 
-<p class="small">Target: Bedrock 1.21.80+ / 26.x. Script API dependency: @minecraft/server 2.0.0. The dog-fetch AI, automated crop watering and custom music playback are not implemented in this prototype; the related blocks/items are placeholders.</p>
+<section>
+<small><b>Experiment note:</b> This version uses Minecraft's Custom Projectiles feature. Turn on the <b>Custom Projectiles</b> experiment for the test world. It has not been verified in your exact 26.63 build. The wall bounce is a best-effort script test, not a guaranteed engine feature. The tiny villager uses a custom small helper model, not Mojang's exact villager model.</small>
+</section>
 </main>
 
 <script>
-const itemDefs=[
-['iron_disc','Iron Disc','disc_iron'],
-['wood_disc','Wood Disc','disc_wood'],
-['copper_disc','Copper Disc','disc_copper'],
-['ruby_disc','Ruby Disc','disc_ruby'],
-['nature_disc','Nature Disc','disc_nature'],
-['prism_disc','Prism Disc','disc_prism'],
-['offhand_swapper','Offhand Swapper','utility_swap'],
-['ruby_gem','Ruby Gem','gem_ruby'],
-['sapphire_gem','Sapphire Gem','gem_sapphire'],
-['emerald_gem','Emerald Gem','gem_emerald'],
-['amethyst_gem','Amethyst Gem','gem_amethyst'],
-['topaz_gem','Topaz Gem','gem_topaz'],
-['onyx_gem','Onyx Gem','gem_onyx'],
-['crystal_shard','Crystal Shard','gem_crystal'],
-['glow_crystal','Glow Crystal','gem_glow'],
-['pocket_pouch','Pocket Pouch','utility_pouch'],
-['travel_watch','Travel Watch','utility_watch'],
-['wayfinder','Wayfinder','utility_compass']
-];
+const $=s=>document.querySelector(s);
 
-const blockDefs=[
-['wii_target','Wii Trick Target','block_target',['#26364c','#f1e8f5','#54d7d0']],
-['crystal_block','Crystal Block','block_crystal',['#382b70','#8d75e8','#d6caff']],
-['ruby_block','Ruby Block','block_ruby',['#641d39','#bd3c5d','#ff9caf']],
-['sapphire_block','Sapphire Block','block_sapphire',['#173e75','#367fca','#9cd7ff']],
-['emerald_block','Emerald Block','block_emerald',['#174b38','#35a879','#9af0c5']],
-['prism_block','Prism Block','block_prism',['#41336f','#8b75ce','#e2d7ff']],
-['trick_jukebox','Trick Jukebox','block_jukebox',['#56331f','#a56c42','#e5b77c']],
-['irrigation_block','Irrigation Block','block_irrigation',['#285337','#579c60','#8dddf0']]
-];
-
-function uuid(){
+function uid(){
 return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{
-const r=Math.random()*16|0;
-return(c==='x'?r:(r&3|8)).toString(16);
-});
+let r=Math.random()*16|0;
+return(c==='x'?r:(r&3|8)).toString(16)
+})
 }
 
-function texturePng(kind){
-const c=document.createElement('canvas');
+function png(draw){
+let c=document.createElement('canvas');
 c.width=c.height=64;
-const g=c.getContext('2d');
+let g=c.getContext('2d');
+draw(g);
+return c.toDataURL('image/png').split(',')[1]
+}
 
-const palettes={
-iron:['#303b4a','#8493a5','#e5edf5'],
-wood:['#603b20','#a76b38','#e0b77d'],
-copper:['#713b2b','#b96845','#f3b080'],
-ruby:['#59172e','#b52f54','#ff91aa'],
-nature:['#204a2b','#579948','#b9e67c'],
-prism:['#39286f','#8067d3','#e1d5ff'],
-swap:['#174568','#348cc2','#b4edff'],
-rubyGem:['#59172e','#c72f58','#ffb4c2'],
-sapphire:['#123b77','#327bd0','#b1e3ff'],
-emerald:['#164d38','#28a66d','#a2f4c8'],
-amethyst:['#49236e','#9963c9','#e4c6ff'],
-topaz:['#7b4b16','#e2a42f','#fff0a6'],
-onyx:['#151925','#41495d','#a8b4ca'],
-crystal:['#527a9c','#a7e6f4','#f5ffff'],
-glow:['#315d77','#6ad7d9','#e4ffff'],
-pouch:['#633f28','#a87848','#e4c18a'],
-watch:['#363c51','#b5a15b','#fff0a1'],
-compass:['#303744','#b7bfc9','#f4d06f'],
-target:['#26364c','#f1e8f5','#54d7d0'],
-crystalBlock:['#382b70','#8d75e8','#d6caff'],
-rubyBlock:['#641d39','#bd3c5d','#ff9caf'],
-sapphireBlock:['#173e75','#367fca','#9cd7ff'],
-emeraldBlock:['#174b38','#35a879','#9af0c5'],
-prismBlock:['#41336f','#8b75ce','#e2d7ff'],
-jukebox:['#56331f','#a56c42','#e5b77c'],
-irrigation:['#285337','#579c60','#8dddf0']
+function itemPng(kind){
+let colors={
+iron:['#26384a','#aab9c9','#f5f7fa'],
+wood:['#54351e','#a66d39','#e7bd7b'],
+copper:['#633b2c','#c4774f','#f3c092'],
+ruby:['#4b1934','#b63b68','#ffabc4'],
+nature:['#1f4b31','#60a65a','#c6f38b'],
+prism:['#33266a','#8973d6','#f0e5ff'],
+swap:['#174a65','#44a9c9','#c9f7ff'],
+tiny:['#72533b','#c99b6a','#f1d7ad'],
+gem:['#3c2a70','#8f7de0','#e7ddff']
 };
 
-const p=palettes[kind]||palettes.iron;
+let p=colors[kind]||colors.iron;
+
+return png(g=>{
 g.clearRect(0,0,64,64);
 
-if(kind.includes('Block')||['target','jukebox','irrigation'].includes(kind)){
+if(kind==='tiny'){
 g.fillStyle=p[0];
-g.fillRect(0,0,64,64);
+g.fillRect(21,7,22,18);
 g.fillStyle=p[1];
-for(let y=5;y<64;y+=16)
-for(let x=5;x<64;x+=16)
-g.fillRect(x,y,10,10);
-g.strokeStyle=p[2];
-g.lineWidth=3;
-g.strokeRect(2,2,60,60);
-}else{
-const gem=kind.toLowerCase().includes('gem')||
-kind.includes('crystal')||
-['sapphire','emerald','amethyst','topaz','onyx'].includes(kind);
+g.fillRect(17,26,30,29);
+g.fillStyle=p[2];
+g.fillRect(26,13,4,4);
+g.fillRect(36,13,4,4);
+g.fillStyle='#513c32';
+g.fillRect(29,21,8,3);
+g.fillStyle='#463326';
+g.fillRect(21,55,8,7);
+g.fillRect(36,55,8,7);
 
-if(gem){
+}else if(kind==='gem'){
 g.fillStyle=p[0];
 g.beginPath();
 g.moveTo(32,4);
-g.lineTo(56,23);
-g.lineTo(47,56);
-g.lineTo(17,56);
-g.lineTo(8,23);
+g.lineTo(56,24);
+g.lineTo(46,56);
+g.lineTo(18,56);
+g.lineTo(8,24);
 g.closePath();
 g.fill();
 
 g.fillStyle=p[1];
 g.beginPath();
 g.moveTo(32,8);
-g.lineTo(49,24);
-g.lineTo(42,49);
-g.lineTo(22,49);
-g.lineTo(15,24);
+g.lineTo(49,25);
+g.lineTo(40,50);
+g.lineTo(22,50);
+g.lineTo(15,25);
 g.closePath();
 g.fill();
 
 g.fillStyle=p[2];
 g.beginPath();
 g.moveTo(32,8);
-g.lineTo(32,49);
-g.lineTo(15,24);
+g.lineTo(32,50);
+g.lineTo(15,25);
 g.closePath();
 g.fill();
-}else if(kind.startsWith('pouch')){
-g.fillStyle=p[1];
-g.beginPath();
-g.roundRect(10,15,44,43,9);
-g.fill();
-g.fillStyle=p[2];
-g.fillRect(15,10,34,12);
-g.strokeStyle=p[0];
-g.lineWidth=3;
-g.strokeRect(10,15,44,43);
-}else if(kind.startsWith('watch')||kind.startsWith('compass')){
-g.fillStyle=p[0];
-g.beginPath();
-g.arc(32,32,27,0,Math.PI*2);
-g.fill();
-g.fillStyle=p[1];
-g.beginPath();
-g.arc(32,32,21,0,Math.PI*2);
-g.fill();
-g.strokeStyle=p[2];
-g.lineWidth=3;
-g.beginPath();
-g.moveTo(32,13);
-g.lineTo(32,32);
-g.lineTo(45,39);
-g.stroke();
+
 }else{
 g.fillStyle=p[0];
 g.beginPath();
-g.arc(32,32,30,0,Math.PI*2);
+g.ellipse(32,32,29,13,0,0,Math.PI*2);
 g.fill();
+
 g.fillStyle=p[1];
 g.beginPath();
-g.arc(32,32,23,0,Math.PI*2);
+g.ellipse(32,29,26,11,0,0,Math.PI*2);
 g.fill();
-g.fillStyle=p[2];
-g.beginPath();
-g.arc(32,32,15,0,Math.PI*2);
-g.fill();
-g.fillStyle=p[0];
-g.beginPath();
-g.arc(32,32,7,0,Math.PI*2);
-g.fill();
+
 g.strokeStyle=p[2];
-g.lineWidth=2;
+g.lineWidth=3;
 g.beginPath();
-g.arc(32,32,27,0,Math.PI*2);
+g.ellipse(32,29,19,7,0,0,Math.PI*2);
 g.stroke();
-}
-}
-return c.toDataURL('image/png').split(',')[1];
-}
 
-function blockFacePng(id,face,colors){
-const c=document.createElement('canvas');
-c.width=64;
-c.height=64;
-const g=c.getContext('2d');
-const [dark,mid,light]=colors;
-const px=(x,y,w,h,col)=>{
-g.fillStyle=col;
-g.fillRect(x,y,w,h);
-};
-
-px(0,0,64,64,face==='bottom'?'#171b25':dark);
-
-for(let y=0;y<64;y+=8)
-for(let x=0;x<64;x+=8){
-if(((x/8+y/8)%3)===0)
-px(x+1,y+1,6,6,face==='bottom'?'#202633':dark);
+g.fillStyle=p[2];
+g.fillRect(29,26,6,6);
+}
+})
 }
 
-if(face==='top'){
-px(3,3,58,58,mid);
-px(6,6,52,52,dark);
-px(9,9,46,46,mid);
+function blockPng(id){
+return png(g=>{
+g.fillStyle='#26364c';
+g.fillRect(0,0,64,64);
 
-if(id==='wii_target'){
-g.fillStyle=light;
+if(id==='target'){
+g.fillStyle='#f2f2f5';
 g.beginPath();
-g.arc(32,32,23,0,Math.PI*2);
+g.arc(32,32,25,0,Math.PI*2);
 g.fill();
-g.fillStyle='#273348';
+
+g.fillStyle='#26364c';
 g.beginPath();
-g.arc(32,32,17,0,Math.PI*2);
+g.arc(32,32,18,0,Math.PI*2);
 g.fill();
-g.fillStyle='#48d9d0';
+
+g.fillStyle='#4bd7ce';
 g.beginPath();
 g.arc(32,32,11,0,Math.PI*2);
 g.fill();
-g.fillStyle='#f4f5f7';
-g.beginPath();
-g.arc(32,32,4,0,Math.PI*2);
-g.fill();
-}else if(id==='trick_jukebox'){
-px(10,10,44,44,'#754628');
-px(14,14,36,36,'#bd8750');
-px(18,18,28,28,'#3a2930');
-px(23,23,18,18,'#d6ad67');
-px(29,29,6,6,'#392c35');
-px(8,8,48,3,light);
-px(8,53,48,3,dark);
-}else if(id==='irrigation_block'){
-px(8,8,48,48,'#5b8b43');
-px(12,12,40,40,'#7baa50');
-px(27,8,10,48,'#348fcb');
-px(29,8,6,48,'#91e6f4');
-for(let y=13;y<54;y+=12){
-px(17,y,6,3,'#355c31');
-px(41,y,6,3,'#355c31');
-}
-}else{
-px(8,8,48,48,mid);
-px(13,13,38,38,dark);
-g.fillStyle=light;
-g.beginPath();
-g.moveTo(32,10);
-g.lineTo(49,27);
-g.lineTo(39,50);
-g.lineTo(22,50);
-g.lineTo(14,27);
-g.closePath();
-g.fill();
-g.fillStyle=mid;
-g.beginPath();
-g.moveTo(32,10);
-g.lineTo(32,50);
-g.lineTo(14,27);
-g.closePath();
-g.fill();
-px(8,48,5,5,light);
-px(48,9,5,5,light);
-}
-px(2,2,60,2,light);
-px(2,60,60,2,dark);
-px(2,2,2,60,light);
-px(60,2,2,60,dark);
-
-}else if(face==='side'){
-px(0,0,64,5,light);
-px(0,5,64,4,mid);
-px(0,55,64,9,dark);
-px(4,9,56,43,mid);
-px(7,12,50,37,dark);
-
-if(id==='wii_target'){
-px(9,15,46,31,'#202b3e');
-px(13,19,38,23,'#e8e9ef');
-px(17,23,30,15,'#27364c');
-px(24,27,16,7,'#50d8d0');
-px(27,49,10,3,light);
-px(8,10,4,4,light);
-px(52,10,4,4,light);
-}else if(id==='trick_jukebox'){
-px(9,11,46,42,'#8d5935');
-px(13,15,38,34,'#583724');
-px(17,19,30,25,'#bd8750');
-px(21,23,22,15,'#352a31');
-px(25,27,14,7,'#d8b16d');
-px(29,36,6,3,'#29252c');
-px(12,48,8,3,light);
-px(44,48,8,3,light);
-}else if(id==='irrigation_block'){
-px(8,12,48,39,'#765037');
-px(8,12,48,8,'#5c8e43');
-px(8,40,48,8,'#8b623e');
-px(26,12,12,39,'#318bc4');
-px(29,12,6,39,'#a0eafa');
-px(12,24,9,5,'#4d7139');
-px(43,31,8,5,'#4d7139');
-}else{
-px(9,12,46,40,mid);
-px(13,16,38,32,dark);
-g.fillStyle=light;
-g.beginPath();
-g.moveTo(32,16);
-g.lineTo(47,29);
-g.lineTo(38,46);
-g.lineTo(25,46);
-g.lineTo(17,29);
-g.closePath();
-g.fill();
-g.fillStyle=mid;
-g.beginPath();
-g.moveTo(32,16);
-g.lineTo(32,46);
-g.lineTo(17,29);
-g.closePath();
-g.fill();
-px(10,47,5,4,light);
-px(49,16,4,4,light);
-}
-px(2,2,60,2,light);
-px(2,60,60,2,dark);
 
 }else{
-px(4,4,56,56,'#171b25');
-px(9,9,46,46,dark);
-for(let i=0;i<6;i++)
-px(12+i*7,15+(i%2)*8,4,4,mid);
+g.fillStyle='#876044';
+g.fillRect(7,7,50,50);
+g.fillStyle='#c49a68';
+g.fillRect(13,13,38,38);
+g.fillStyle='#e8d2a8';
+g.fillRect(20,20,24,24);
+}
+})
 }
 
-return c.toDataURL('image/png').split(',')[1];
-}
+const items=[
+['iron_disc','Iron Disc','iron'],
+['wood_disc','Wood Disc','wood'],
+['copper_disc','Copper Disc','copper'],
+['ruby_disc','Ruby Disc','ruby'],
+['nature_disc','Nature Disc','nature'],
+['prism_disc','Prism Disc','prism'],
+['offhand_swapper','Offhand Swapper','swap'],
+['tiny_villager_spawn','Tiny Villager','tiny'],
+['ruby_gem','Ruby Gem','gem'],
+['crystal_shard','Crystal Shard','gem']
+];
 
-async function buildAddon(){
-const btn=document.getElementById('build');
-const status=document.getElementById('status');
-const backup=document.getElementById('backup');
+const blocks=[
+['wii_target','Wii Trick Target','target'],
+['trick_jukebox','Trick Jukebox','jukebox'],
+['irrigation_block','Irrigation Block','irrigation']
+];
 
-btn.disabled=true;
-backup.style.display='none';
+async function build(){
+let b=$('#build');
+let s=$('#status');
+let a=$('#backup');
+
+b.disabled=true;
+a.style.display='none';
 
 try{
-if(typeof JSZip==='undefined')
-throw new Error('JSZip did not load. Check internet and refresh.');
+if(!window.JSZip)
+throw Error('JSZip failed to load. Check internet and reload.');
 
-const bpId=uuid();
-const rpId=uuid();
-const bpData=uuid();
-const bpScript=uuid();
-const rpModule=uuid();
-
-const bp=new JSZip();
-const rp=new JSZip();
+let bp=new JSZip();
+let rp=new JSZip();
+let out=new JSZip();
+let bpId=uid();
+let rpId=uid();
 
 bp.file('manifest.json',JSON.stringify({
 format_version:2,
 header:{
-name:'Ultimate Disc Tricks BP',
-description:'Disc collection, target scoring and utility features',
+name:'Ultimate Disc Tricks BP TEST',
+description:'Custom discs, tiny helper, target and utility features',
 uuid:bpId,
 version:[1,0,0],
 min_engine_version:[1,21,80]
 },
 modules:[
-{type:'data',uuid:bpData,version:[1,0,0]},
-{type:'script',language:'javascript',uuid:bpScript,version:[1,0,0],entry:'scripts/main.js'}
+{type:'data',uuid:uid(),version:[1,0,0]},
+{type:'script',language:'javascript',uuid:uid(),version:[1,0,0],entry:'scripts/main.js'}
 ],
 dependencies:[
 {uuid:rpId,version:[1,0,0]},
@@ -418,34 +238,28 @@ dependencies:[
 rp.file('manifest.json',JSON.stringify({
 format_version:2,
 header:{
-name:'Ultimate Disc Tricks RP',
-description:'Custom item and block textures',
+name:'Ultimate Disc Tricks RP TEST',
+description:'Custom disc and helper textures',
 uuid:rpId,
 version:[1,0,0],
 min_engine_version:[1,21,80]
 },
 modules:[
-{type:'resources',uuid:rpModule,version:[1,0,0]}
+{type:'resources',uuid:uid(),version:[1,0,0]}
 ]
 },null,2));
 
-const itemTextureData={};
+let atlas={};
 
-for(const [id,name,tex] of itemDefs){
-const kind=tex.replace('disc_','').replace('gem_','').replace('utility_','');
+for(let [id,name,kind] of items){
+let key='utricks_'+id;
+atlas[key]={textures:'textures/items/'+id};
 
-const paletteKey=({
-crystal:'crystal',
-glow:'glow',
-pouch:'pouch',
-watch:'watch',
-compass:'compass',
-swap:'swap'
-})[kind]||kind;
-
-itemTextureData[tex]={textures:'textures/items/'+tex};
-
-rp.file('textures/items/'+tex+'.png',texturePng(paletteKey),{base64:true});
+rp.file(
+'textures/items/'+id+'.png',
+itemPng(kind),
+{base64:true}
+);
 
 bp.file('items/'+id+'.json',JSON.stringify({
 format_version:'1.21.80',
@@ -456,8 +270,9 @@ menu_category:{category:'equipment'}
 },
 components:{
 'minecraft:display_name':{value:name},
-'minecraft:icon':{texture:tex},
-'minecraft:max_stack_size':id==='offhand_swapper'?1:64
+'minecraft:icon':{texture:key},
+'minecraft:max_stack_size':
+id==='offhand_swapper'||id==='tiny_villager_spawn'?1:64
 }
 }
 },null,2));
@@ -466,25 +281,20 @@ components:{
 rp.file('textures/item_texture.json',JSON.stringify({
 resource_pack_name:'Ultimate Disc Tricks',
 texture_name:'atlas.items',
-texture_data:itemTextureData
+texture_data:atlas
 },null,2));
 
-const terrainData={};
+let terrain={};
 
-for(const [id,name,tex,colors] of blockDefs){
-const top=tex+'_top';
-const side=tex+'_side';
-const bottom=tex+'_bottom';
-const item=tex+'_item';
+for(let [id,name,kind] of blocks){
+let key='utricks_'+id;
+terrain[key]={textures:'textures/blocks/'+id};
 
-for(const key of [top,side,bottom,item]){
-terrainData[key]={textures:'textures/blocks/'+key};
-}
-
-rp.file('textures/blocks/'+top+'.png',blockFacePng(id,'top',colors),{base64:true});
-rp.file('textures/blocks/'+side+'.png',blockFacePng(id,'side',colors),{base64:true});
-rp.file('textures/blocks/'+bottom+'.png',blockFacePng(id,'bottom',colors),{base64:true});
-rp.file('textures/blocks/'+item+'.png',blockFacePng(id,'side',colors),{base64:true});
+rp.file(
+'textures/blocks/'+id+'.png',
+blockPng(kind),
+{base64:true}
+);
 
 bp.file('blocks/'+id+'.json',JSON.stringify({
 format_version:'1.21.80',
@@ -496,17 +306,12 @@ menu_category:{category:'construction'}
 components:{
 'minecraft:geometry':'minecraft:geometry.full_block',
 'minecraft:material_instances':{
-up:{texture:top,render_method:'opaque'},
-down:{texture:bottom,render_method:'opaque'},
-north:{texture:side,render_method:'opaque'},
-south:{texture:side,render_method:'opaque'},
-east:{texture:side,render_method:'opaque'},
-west:{texture:side,render_method:'opaque'}
+'*':{texture:key,render_method:'opaque'}
 },
 'minecraft:item_visual':{
 geometry:'minecraft:geometry.full_block',
 material_instances:{
-'*':{texture:item,render_method:'opaque'}
+'*':{texture:key,render_method:'opaque'}
 }
 },
 'minecraft:destructible_by_mining':{seconds_to_destroy:1}
@@ -518,15 +323,215 @@ material_instances:{
 rp.file('textures/terrain_texture.json',JSON.stringify({
 resource_pack_name:'Ultimate Disc Tricks',
 texture_name:'atlas.terrain',
-padding:8,
-num_mip_levels:4,
-texture_data:terrainData
+texture_data:terrain
 },null,2));
 
-const mainJs=`
-import { world, system, EquipmentSlot } from '@minecraft/server';
+// Custom flat disc projectile model.
+rp.file('models/entity/disc_projectile.geo.json',JSON.stringify({
+format_version:'1.12.0',
+geometry:[{
+description:{
+identifier:'geometry.utricks.disc',
+texture_width:64,
+texture_height:64,
+visible_bounds_width:2,
+visible_bounds_height:1,
+visible_bounds_offset:[0,0.3,0]
+},
+bones:[{
+name:'body',
+pivot:[0,0,0],
+cubes:[{
+origin:[-7,-1,-7],
+size:[14,2,14],
+uv:[0,0]
+}]
+}]
+}]
+},null,2));
 
-const discIds = new Set([
+rp.file('entity/disc_projectile.entity.json',JSON.stringify({
+format_version:'1.10.0',
+'minecraft:client_entity':{
+description:{
+identifier:'utricks:disc_projectile',
+materials:{default:'entity_alphatest'},
+textures:{default:'textures/items/iron_disc'},
+geometry:{default:'geometry.utricks.disc'},
+render_controllers:['controller.render.default']
+}
+}
+},null,2));
+
+rp.file('render_controllers/disc.render_controllers.json',JSON.stringify({
+format_version:'1.8.0',
+render_controllers:{
+'controller.render.default':{
+geometry:'Geometry.default',
+materials:[{'*':'Material.default'}],
+textures:['Texture.default']
+}
+}
+},null,2));
+
+// Small custom helper geometry.
+rp.file('models/entity/tiny_villager.geo.json',JSON.stringify({
+format_version:'1.12.0',
+geometry:[{
+description:{
+identifier:'geometry.utricks.tiny_villager',
+texture_width:64,
+texture_height:64,
+visible_bounds_width:1,
+visible_bounds_height:1,
+visible_bounds_offset:[0,0.35,0]
+},
+bones:[
+{
+name:'body',
+pivot:[0,0,0],
+cubes:[{
+origin:[-3,3,-2],
+size:[6,7,4],
+uv:[0,16]
+}]
+},
+{
+name:'head',
+pivot:[0,10,0],
+cubes:[
+{origin:[-4,10,-4],size:[8,8,8],uv:[0,0]},
+{origin:[-5,15,-1],size:[10,2,2],uv:[32,0]}
+]
+},
+{
+name:'arms',
+pivot:[0,8,0],
+cubes:[{
+origin:[-5,4,-2],
+size:[10,3,4],
+uv:[24,16]
+}]
+},
+{
+name:'legs',
+pivot:[0,3,0],
+cubes:[{
+origin:[-3,0,-2],
+size:[6,3,4],
+uv:[0,28]
+}]
+}
+]
+}]
+},null,2));
+
+rp.file(
+'textures/entity/tiny_villager.png',
+itemPng('tiny'),
+{base64:true}
+);
+
+rp.file('entity/tiny_villager.entity.json',JSON.stringify({
+format_version:'1.10.0',
+'minecraft:client_entity':{
+description:{
+identifier:'utricks:tiny_villager',
+materials:{default:'entity_alphatest'},
+textures:{default:'textures/entity/tiny_villager'},
+geometry:{default:'geometry.utricks.tiny_villager'},
+render_controllers:['controller.render.default']
+}
+}
+},null,2));
+
+// Behavior entity definitions.
+bp.file('entities/disc_projectile.json',JSON.stringify({
+format_version:'1.21.80',
+'minecraft:entity':{
+description:{
+identifier:'utricks:disc_projectile',
+is_spawnable:false,
+is_summonable:true
+},
+components:{
+'minecraft:collision_box':{width:0.35,height:0.08},
+'minecraft:physics':{},
+'minecraft:pushable':{
+is_pushable:false,
+is_pushable_by_piston:false
+},
+'minecraft:damage_sensor':{
+triggers:{
+cause:'all',
+deals_damage:false
+}
+},
+'minecraft:projectile':{
+anchor:1,
+gravity:0.015,
+power:1.6,
+shoot_target:false,
+should_bounce:'no',
+on_hit:{
+particle_on_hit:{
+particle_type:'minecraft:basic_crit_particle',
+num_particles:3
+}
+}
+}
+}
+}
+},null,2));
+
+bp.file('entities/tiny_villager.json',JSON.stringify({
+format_version:'1.21.80',
+'minecraft:entity':{
+description:{
+identifier:'utricks:tiny_villager',
+is_spawnable:true,
+is_summonable:true,
+spawn_category:'creature'
+},
+components:{
+'minecraft:type_family':{
+family:['tiny_villager','villager','mob']
+},
+'minecraft:health':{value:12,max:12},
+'minecraft:collision_box':{width:0.25,height:0.45},
+'minecraft:scale':{value:0.35},
+'minecraft:movement':{value:0.2},
+'minecraft:movement.basic':{},
+'minecraft:navigation.walk':{
+can_path_over_water:true,
+avoid_water:false
+},
+'minecraft:physics':{},
+'minecraft:pushable':{
+is_pushable:true,
+is_pushable_by_piston:true
+},
+'minecraft:nameable':{},
+'minecraft:behavior.float':{priority:0},
+'minecraft:behavior.look_at_player':{
+priority:2,
+look_distance:6,
+probability:0.8
+},
+'minecraft:behavior.random_stroll':{
+priority:6,
+speed_multiplier:0.7
+},
+'minecraft:behavior.random_look_around':{priority:7}
+}
+}
+}
+},null,2));
+
+const script=`
+import {world,system,EquipmentSlot} from '@minecraft/server';
+
+const discs=new Set([
 'utricks:iron_disc',
 'utricks:wood_disc',
 'utricks:copper_disc',
@@ -535,35 +540,12 @@ const discIds = new Set([
 'utricks:prism_disc'
 ]);
 
-const pearlBounce = new Map();
+const bounceAt=new Map();
 
-function msg(p,t){
+function say(p,t){
 try{
-p.sendMessage('§b[Ultimate Tricks] §f'+t);
+p.sendMessage('§b[Disc Tricks] §f'+t)
 }catch(e){}
-}
-
-function swapHands(p){
-try{
-const inv=p.getComponent('minecraft:inventory');
-const eq=p.getComponent('minecraft:equippable');
-
-if(!inv?.container||!eq){
-msg(p,'Hand slots are unavailable.');
-return;
-}
-
-const slot=p.selectedSlotIndex;
-const main=inv.container.getItem(slot);
-const off=eq.getEquipment(EquipmentSlot.Offhand);
-
-eq.setEquipment(EquipmentSlot.Offhand,main);
-inv.container.setItem(slot,off);
-
-msg(p,'Main hand and offhand swapped.');
-}catch(e){
-msg(p,'Offhand swap is not supported by this game build.');
-}
 }
 
 world.afterEvents.itemUse.subscribe(ev=>{
@@ -574,129 +556,182 @@ if(!p||p.typeId!=='minecraft:player')return;
 const id=ev.itemStack?.typeId;
 
 if(id==='utricks:offhand_swapper'){
-swapHands(p);
+try{
+const inv=p.getComponent('minecraft:inventory');
+const eq=p.getComponent('minecraft:equippable');
+const slot=p.selectedSlotIndex;
+const main=inv.container.getItem(slot);
+const off=eq.getEquipment(EquipmentSlot.Offhand);
+
+eq.setEquipment(EquipmentSlot.Offhand,main);
+inv.container.setItem(slot,off);
+
+say(p,'Hands swapped.');
+}catch(e){
+say(p,'Could not swap hands in this build.')
+}
 return;
 }
 
-if(!discIds.has(id))return;
-
+if(id==='utricks:tiny_villager_spawn'){
 try{
 const d=p.getViewDirection();
 const h=p.getHeadLocation();
 
-const pos={
-x:h.x+d.x*1.1,
-y:h.y+d.y*1.1,
-z:h.z+d.z*1.1
-};
+const v=p.dimension.spawnEntity(
+'utricks:tiny_villager',
+{x:h.x+d.x*2,y:h.y,z:h.z+d.z*2}
+);
 
-const ball=p.dimension.spawnEntity('minecraft:snowball',pos);
+v.nameTag='Tiny Villager';
+say(p,'Tiny Villager summoned!');
+}catch(e){
+say(p,'Tiny Villager could not spawn. Check the pack load message.')
+}
+return;
+}
 
-ball.applyImpulse({
-x:d.x*1.5,
-y:d.y*1.5,
-z:d.z*1.5
+if(discs.has(id)){
+try{
+const d=p.getViewDirection();
+const h=p.getHeadLocation();
+
+const e=p.dimension.spawnEntity(
+'utricks:disc_projectile',
+{
+x:h.x+d.x*.8,
+y:h.y+d.y*.8,
+z:h.z+d.z*.8
+}
+);
+
+const pc=e.getComponent('minecraft:projectile');
+
+if(pc&&pc.shoot){
+pc.shoot({
+x:d.x*1.65,
+y:d.y*1.65,
+z:d.z*1.65
+});
+}else{
+e.applyImpulse({
+x:d.x*1.65,
+y:d.y*1.65,
+z:d.z*1.65
+});
+}
+
+say(p,'Disc thrown!');
+}catch(e){
+say(p,'Disc throw failed: '+e.message)
+}
+}
 });
 
-p.dimension.spawnParticle('minecraft:basic_flame_particle',pos);
+world.afterEvents.projectileHitBlock.subscribe(ev=>{
+try{
+if(ev.projectile.typeId!=='utricks:disc_projectile')return;
 
-}catch(e){
-msg(p,'Disc throw failed.');
-}
+const e=ev.projectile;
+const vel=e.getVelocity();
+const tick=system.currentTick;
+const last=bounceAt.get(e.id)||0;
+
+if(tick-last<4)return;
+
+bounceAt.set(e.id,tick);
+
+e.applyImpulse({
+x:-vel.x*1.45,
+y:Math.max(.12,vel.y*.65),
+z:-vel.z*1.45
+});
+
+e.dimension.spawnParticle(
+'minecraft:basic_crit_particle',
+ev.location
+);
+}catch(e){}
 });
 
 world.afterEvents.projectileHitBlock.subscribe(ev=>{
 try{
 if(ev.projectile.typeId!=='minecraft:snowball')return;
 
-const hit=ev.getBlockHit();
-const block=hit?.block;
+const b=ev.getBlockHit()?.block;
 
-if(!block||block.typeId!=='utricks:wii_target')return;
+if(!b||b.typeId!=='utricks:wii_target')return;
 
-const players=ev.dimension.getPlayers({
+for(const p of ev.dimension.getPlayers({
 location:ev.location,
 maxDistance:18
-});
-
-for(const p of players){
+})){
 try{
-p.runCommand('scoreboard objectives add trickshots dummy');
+p.runCommand('scoreboard objectives add trickshots dummy')
 }catch(e){}
 
 try{
-p.runCommand('scoreboard players add @s trickshots 1');
+p.runCommand('scoreboard players add @s trickshots 1')
 }catch(e){}
 
 p.playSound('random.levelup');
-
-p.dimension.spawnParticle(
-'minecraft:totem_particle',
-{
-x:block.location.x+.5,
-y:block.location.y+1,
-z:block.location.z+.5
-}
-);
-
-msg(p,'TRICK SHOT! +1 point');
+say(p,'TRICK SHOT! +1 point');
 }
 }catch(e){}
 });
 
-// Prototype water-skip effect for vanilla ender pearls.
 system.runInterval(()=>{
-for(const dimId of ['overworld','nether','the_end']){
+for(const id of ['overworld','nether','the_end']){
 let dim;
 
 try{
-dim=world.getDimension(dimId);
+dim=world.getDimension(id)
 }catch(e){
-continue;
+continue
 }
 
 let pearls=[];
 
 try{
-pearls=dim.getEntities({type:'minecraft:ender_pearl'});
+pearls=dim.getEntities({type:'minecraft:ender_pearl'})
 }catch(e){
-continue;
+continue
 }
 
 for(const pearl of pearls){
 try{
-const pos=pearl.location;
+const p=pearl.location;
 
-const bx=Math.floor(pos.x);
-const by=Math.floor(pos.y);
-const bz=Math.floor(pos.z);
+const b=dim.getBlock({
+x:Math.floor(p.x),
+y:Math.floor(p.y),
+z:Math.floor(p.z)
+});
 
-const here=dim.getBlock({x:bx,y:by,z:bz});
-const below=dim.getBlock({x:bx,y:by-1,z:bz});
+const below=dim.getBlock({
+x:Math.floor(p.x),
+y:Math.floor(p.y)-1,
+z:Math.floor(p.z)
+});
 
-const inWater=
-here?.typeId==='minecraft:water'||
-below?.typeId==='minecraft:water';
+if(b?.typeId!=='minecraft:water'&&below?.typeId!=='minecraft:water')continue;
 
-if(!inWater)continue;
+const t=system.currentTick;
+const l=bounceAt.get('pearl'+pearl.id)||0;
 
-const now=system.currentTick;
-const last=pearlBounce.get(pearl.id)||0;
+if(t-l<10)continue;
 
-if(now-last<9)continue;
-
-pearlBounce.set(pearl.id,now);
+bounceAt.set('pearl'+pearl.id,t);
 
 const v=pearl.getVelocity();
 
 pearl.applyImpulse({
-x:-v.x*.12,
-y:.48,
-z:-v.z*.12
+x:-v.x*.1,
+y:.42,
+z:-v.z*.1
 });
 
-dim.spawnParticle('minecraft:water_splash_particle',pos);
-
+dim.spawnParticle('minecraft:water_splash_particle',p);
 }catch(e){}
 }
 }
@@ -705,56 +740,50 @@ dim.spawnParticle('minecraft:water_splash_particle',pos);
 world.afterEvents.playerSpawn.subscribe(ev=>{
 if(ev.initialSpawn){
 system.runTimeout(()=>{
-msg(ev.player,'Loaded. Throw a disc at the Wii Trick Target to score. Use the Offhand Swapper to switch hands.');
-},30);
+say(ev.player,'Test build loaded. Throw a disc and try the Tiny Villager item.')
+},30)
 }
 });
 `;
 
-bp.file('scripts/main.js',mainJs);
+bp.file('scripts/main.js',script);
 
-status.textContent='Creating Behavior Pack...';
+s.textContent='Packing Behavior Pack…';
 
-const bpBlob=await bp.generateAsync({type:'blob'});
+let bpb=await bp.generateAsync({type:'blob'});
 
-status.textContent='Creating Resource Pack...';
+s.textContent='Packing Resource Pack…';
 
-const rpBlob=await rp.generateAsync({type:'blob'});
+let rpb=await rp.generateAsync({type:'blob'});
 
-const out=new JSZip();
+out.file('Ultimate_Disc_Tricks_BP.mcpack',bpb);
+out.file('Ultimate_Disc_Tricks_RP.mcpack',rpb);
 
-out.file('Ultimate_Disc_Tricks_BP.mcpack',bpBlob);
-out.file('Ultimate_Disc_Tricks_RP.mcpack',rpBlob);
+let blob=await out.generateAsync({type:'blob'});
+let url=URL.createObjectURL(blob);
 
-status.textContent='Building final .mcaddon...';
-
-const blob=await out.generateAsync({
-type:'blob',
-mimeType:'application/octet-stream'
-});
-
-const url=URL.createObjectURL(blob);
-
-backup.href=url;
-backup.style.display='block';
-
-const a=document.createElement('a');
 a.href=url;
-a.download='Ultimate_Disc_Tricks.mcaddon';
+a.style.display='block';
 
-document.body.appendChild(a);
-a.click();
-a.remove();
+let link=document.createElement('a');
+link.href=url;
+link.download='Ultimate_Disc_Tricks_Test.mcaddon';
 
-status.textContent='Build complete. If the automatic download did not start, tap the blue backup link.';
+document.body.appendChild(link);
+link.click();
+link.remove();
 
-}catch(err){
-console.error(err);
-status.textContent='BUILD ERROR: '+err.message;
+s.textContent='Done. If the download did not start, tap the SAVE THE .MCADDON link.';
+
+}catch(e){
+s.textContent='BUILD ERROR: '+e.message;
+console.error(e);
 }finally{
-btn.disabled=false;
+b.disabled=false;
 }
 }
+
+$('#build').addEventListener('click',build);
 </script>
 </body>
 </html>
