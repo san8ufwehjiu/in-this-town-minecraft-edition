@@ -1,549 +1,144 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>In This Town v5</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<title>Throwing Discs + Offhand Anything (.mcaddon)</title>
+<script src="https://cloudflare.com"></script>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#10121b;color:white;
- font-family:Arial,sans-serif;padding:22px;
-}
-.wrap{max-width:650px;margin:auto}
-h1{font-size:32px;margin-bottom:5px}
-.sub{color:#aeb5ca;margin-bottom:25px}
-.panel{
- background:#1c2030;border:1px solid #343b53;
- border-radius:17px;padding:20px;margin-bottom:16px;
-}
-h2{font-size:19px;margin-top:0}
-button{
- width:100%;border:0;border-radius:12px;
- padding:17px;background:#e72d48;color:white;
- font-size:17px;font-weight:bold;
-}
-button:disabled{opacity:.5}
-#status{color:#c4cbe0;margin-top:15px;line-height:1.5}
-ul{padding-left:20px;color:#d1d6e5;line-height:1.8}
-.small{font-size:12px;color:#8992aa}
+body{margin:0;background:#10121b;color:#fff;font-family:Arial,sans-serif;padding:20px}
+.wrap{max-width:560px;margin:auto}
+.panel{background:#1c2030;border:1px solid #343b53;border-radius:16px;padding:20px;margin-bottom:14px}
+h1{margin:0 0 6px;color:#38bdf8}
+ul{padding-left:20px;color:#d1d6e5;line-height:1.6;font-size:14px}
+button{width:100%;border:0;border-radius:12px;padding:16px;background:#0284c7;color:#fff;font-size:17px;font-weight:bold;cursor:pointer}
+#status{color:#6bff8e;margin-top:12px;font-size:14px}
+#dl{display:none;margin-top:12px;background:#22c55e;color:#000;padding:14px;border-radius:10px;text-align:center;text-decoration:none;font-weight:bold}
 </style>
 </head>
 <body>
 <div class="wrap">
-<h1>🏙️ IN THIS TOWN</h1>
-<div class="sub">Ultimate Add-on Generator • Version 5</div>
-
-<div class="panel">
-<h2>What's included?</h2>
-<ul>
-<li>Custom Town NPC</li>
-<li>Custom item textures</li>
-<li>Town Power Orb</li>
-<li>Glitter Cannon</li>
-<li>Time Stopper</li>
-<li>Next Episode Remote</li>
-<li>Town Badge</li>
-<li>Eight random story episodes</li>
-<li>Behavior Pack and Resource Pack</li>
-</ul>
+  <div class="panel">
+    <h1>THROWING DISCS + OFFHAND ANYTHING</h1>
+    <p>Includes all 5 custom throwable discs + <b>Bedrock Offhand Freedom</b> (put any item or block in your offhand):</p>
+    <ul>
+      <li><b>Offhand Anything:</b> Hold any item/block and <b>Sneak + Tap/Use</b> (or use the <b>Offhand Swapper</b> in Slot 6) to move it into your offhand!</li>
+      <li><b>Wooden Throwing Disc:</b> Dogs fetch it and bring it back!</li>
+      <li><b>Rebounding Disc:</b> Bounces off walls and slices mobs!</li>
+      <li><b>Farm Harvester Disc:</b> Auto-harvests sugarcane &amp; crops!</li>
+      <li><b>Waxed Copper Ring:</b> Skips across water &amp; deals heavy damage!</li>
+      <li><b>Pressed Disc:</b> Plays Pigstep aloud while flying!</li>
+    </ul>
+    <button id="btn">DOWNLOAD ThrowingDiscs_Offhand.mcaddon</button>
+    <div id="status">Enable Beta APIs in Minecraft World Experiments!</div>
+    <a id="dl" download="ThrowingDiscs_Offhand.mcaddon">TAP HERE TO SAVE .MCADDON</a>
+  </div>
 </div>
-
-<div class="panel">
-<h2>Download your add-on</h2>
-<button id="download">DOWNLOAD IN THIS TOWN.mcaddon</button>
-<div id="status">Ready to build your add-on.</div>
-</div>
-
-<div class="panel">
-<h2>How to use it</h2>
-<ul>
-<li>Import the downloaded .mcaddon into Minecraft.</li>
-<li>Activate both the Behavior Pack and Resource Pack.</li>
-<li>Enable Beta APIs if Minecraft requires them for the script.</li>
-<li>Use <b>/summon town:npc</b> to summon the Town NPC.</li>
-<li>Use the custom items to activate their abilities.</li>
-</ul>
-<div class="small">Made for Minecraft Bedrock. Script API compatibility can vary by game version.</div>
-</div>
-</div>
-
 <script>
-const $=id=>document.getElementById(id);
-const statusBox=$("status");
-
-function uuid(){
- return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{
-  const r=Math.random()*16|0;
-  return (c==="x"?r:(r&3|8)).toString(16);
- });
+const uid=()=>"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16)});
+const J=o=>JSON.stringify(o);
+function ringIcon(outer,inner,hollow){
+  const c=document.createElement("canvas");c.width=16;c.height=16;const x=c.getContext("2d");
+  x.fillStyle=outer;x.beginPath();x.arc(8,8,7,0,Math.PI*2);x.fill();
+  x.fillStyle=inner;x.beginPath();x.arc(8,8,4.5,0,Math.PI*2);x.fill();
+  if(hollow){x.clearRect(6,6,4,4);}else{x.fillStyle="#111";x.fillRect(7,7,2,2);}
+  return c.toDataURL("image/png").split(",")[1];
+}
+function swapIcon(){
+  const c=document.createElement("canvas");c.width=16;c.height=16;const x=c.getContext("2d");
+  x.fillStyle="#1e1b4b";x.fillRect(1,1,14,14);x.fillStyle="#38bdf8";x.fillRect(3,4,10,3);x.fillStyle="#f472b6";x.fillRect(3,9,10,3);
+  return c.toDataURL("image/png").split(",")[1];
 }
 
-function json(o){return JSON.stringify(o,null,2)}
-
-function makePNG(draw,w=64,h=64){
- const c=document.createElement("canvas");
- c.width=w;c.height=h;
- const x=c.getContext("2d");
- draw(x,w,h);
- return c.toDataURL("image/png").split(",")[1];
-}
-
-function texture(shirt,pants,skin,hair){
- return makePNG((x)=>{
-  x.fillStyle=skin;
-  x.fillRect(20,2,24,20);
-  x.fillStyle=hair;
-  x.fillRect(20,2,24,7);
-  x.fillStyle="#222";
-  x.fillRect(25,12,3,3);
-  x.fillRect(36,12,3,3);
-  x.fillStyle=shirt;
-  x.fillRect(16,24,32,19);
-  x.fillRect(8,25,8,19);
-  x.fillRect(48,25,8,19);
-  x.fillStyle=pants;
-  x.fillRect(19,43,12,20);
-  x.fillRect(33,43,12,20);
-  x.fillStyle=skin;
-  x.fillRect(8,44,8,15);
-  x.fillRect(48,44,8,15);
- },64,64);
-}
-
-function itemPNG(color,symbol){
- return makePNG((x)=>{
-  x.fillStyle="#161827";
-  x.fillRect(2,2,12,12);
-  x.fillStyle=color;
-  x.fillRect(4,4,8,8);
-  x.fillStyle="#fff";
-  x.font="bold 8px Arial";
-  x.textAlign="center";
-  x.fillText(symbol,8,11);
- },16,16);
-}
-
-$("download").addEventListener("click",async()=>{
- const btn=$("download");
- if(typeof JSZip==="undefined"){
-  statusBox.textContent="JSZip did not load. Check your internet connection and reload.";
-  return;
- }
- btn.disabled=true;
- statusBox.textContent="Building Behavior Pack and Resource Pack...";
-
- try{
-  const zip=new JSZip();
-  const bp=zip.folder("In_This_Town_BP");
-  const rp=zip.folder("In_This_Town_RP");
-
-  const version=[5,0,0];
-  const bpId=uuid();
-  const rpId=uuid();
-
-  // BEHAVIOR PACK MANIFEST
-  bp.file("manifest.json",json({
-   format_version:2,
-   header:{
-    name:"In This Town v5 BP",
-    description:"Town stories, items and abilities",
-    uuid:bpId,
-    version:version,
-    min_engine_version:[1,21,0]
-   },
-   modules:[
-    {type:"data",uuid:uuid(),version:version},
-    {type:"script",language:"javascript",uuid:uuid(),
-     version:version,entry:"scripts/main.js"}
-   ],
-   dependencies:[
-    {module_name:"@minecraft/server",version:"1.14.0"},
-    {uuid:rpId,version:version}
-   ]
-  }));
-
-  // RESOURCE PACK MANIFEST
-  rp.file("manifest.json",json({
-   format_version:2,
-   header:{
-    name:"In This Town v5 RP",
-    description:"Town skins and item textures",
-    uuid:rpId,
-    version:version,
-    min_engine_version:[1,21,0]
-   },
-   modules:[
-    {type:"resources",uuid:uuid(),version:version}
-   ],
-   dependencies:[{uuid:bpId,version:version}]
-  }));
-
-  // CUSTOM NPC ENTITY
-  bp.file("entities/npc.json",json({
-   format_version:"1.20.80",
-   "minecraft:entity":{
-    description:{
-     identifier:"town:npc",
-     is_spawnable:true,
-     is_summonable:true,
-     is_experimental:false
-    },
-    components:{
-     "minecraft:type_family":{family:["town_npc","mob"]},
-     "minecraft:health":{value:40,max:40},
-     "minecraft:collision_box":{width:0.6,height:1.8},
-     "minecraft:movement":{value:0.25},
-     "minecraft:navigation.walk":{
-      can_path_over_water:true,
-      avoid_water:true
-     },
-     "minecraft:movement.basic":{},
-     "minecraft:jump.static":{},
-     "minecraft:physics":{},
-     "minecraft:nameable":{},
-     "minecraft:pushable":{
-      is_pushable:true,
-      is_pushable_by_piston:true
-     },
-     "minecraft:behavior.random_stroll":{
-      priority:6,
-      speed_multiplier:1
-     },
-     "minecraft:behavior.look_at_player":{
-      priority:7,
-      look_distance:8,
-      probability:0.04
-     }
-    }
-   }
-  }));
-
-  // CUSTOM NPC GEOMETRY
-  rp.file("models/entity/town_npc.geo.json",json({
-   format_version:"1.12.0",
-   "minecraft:geometry":[{
-    description:{
-     identifier:"geometry.town_npc",
-     texture_width:64,
-     texture_height:64,
-     visible_bounds_width:2,
-     visible_bounds_height:3,
-     visible_bounds_offset:[0,1,0]
-    },
-    bones:[
-     {name:"body",pivot:[0,12,0],cubes:[
-      {origin:[-4,12,-2],size:[8,12,4],uv:[16,16]}
-     ]},
-     {name:"head",pivot:[0,24,0],cubes:[
-      {origin:[-4,24,-4],size:[8,8,8],uv:[0,0]}
-     ]},
-     {name:"rightArm",pivot:[-5,22,0],cubes:[
-      {origin:[-7,12,-2],size:[4,12,4],uv:[40,16]}
-     ]},
-     {name:"leftArm",pivot:[5,22,0],cubes:[
-      {origin:[3,12,-2],size:[4,12,4],uv:[40,16]}
-     ]},
-     {name:"rightLeg",pivot:[-2,12,0],cubes:[
-      {origin:[-4,0,-2],size:[4,12,4],uv:[0,16]}
-     ]},
-     {name:"leftLeg",pivot:[2,12,0],cubes:[
-      {origin:[0,0,-2],size:[4,12,4],uv:[0,16]}
-     ]}
-    ]
-   }]
-  }));
-
-  // NPC CLIENT ENTITY
-  rp.file("entity/npc.entity.json",json({
-   format_version:"1.10.0",
-   "minecraft:client_entity":{
-    description:{
-     identifier:"town:npc",
-     materials:{default:"entity_alphatest"},
-     textures:{default:"textures/entity/town_npc"},
-     geometry:{default:"geometry.town_npc"},
-     render_controllers:["controller.render.town_npc"],
-     spawn_egg:{
-      base_color:"#25283d",
-      overlay_color:"#ed3657"
-     }
-    }
-   }
-  }));
-
-  rp.file("render_controllers/town.render.json",json({
-   format_version:"1.8.0",
-   render_controllers:{
-    "controller.render.town_npc":{
-     geometry:"Geometry.default",
-     materials:[{ "*":"Material.default"}],
-     textures:["Texture.default"]
-    }
-   }
-  }));
-
-  // GENERATED TEXTURES
-  rp.file("textures/entity/town_npc.png",
-   texture("#e52d50","#25283d","#d9a078","#27202a"),
-   {base64:true});
-
-  const itemNames={
-   town_orb:["#9b4dff","O"],
-   town_glitter:["#ffcc35","G"],
-   town_time:["#38c9e8","T"],
-   town_skip:["#e94162",">"],
-   town_badge:["#f4c542","★"]
-  };
-
-  const atlas={resource_pack_name:"In This Town",texture_name:"atlas.items",texture_data:{}};
-
-  for(const [name,design] of Object.entries(itemNames)){
-   rp.file("textures/items/"+name+".png",
-    itemPNG(design[0],design[1]),{base64:true});
-   atlas.texture_data[name]={textures:"textures/items/"+name};
-  }
-
-  rp.file("textures/item_texture.json",json(atlas));
-
-  // CUSTOM ITEMS
-  const items=[
-   ["orb","Town Power Orb","town_orb"],
-   ["glitter","Glitter Cannon","town_glitter"],
-   ["time","Time Stopper","town_time"],
-   ["skip","Next Episode Remote","town_skip"],
-   ["badge","Town Badge","town_badge"]
-  ];
-
-  for(const [id,name,icon] of items){
-   bp.file("items/"+id+".json",json({
-    format_version:"1.21.0",
-    "minecraft:item":{
-     description:{
-      identifier:"town:"+id,
-      menu_category:{category:"equipment"}
-     },
-     components:{
-      "minecraft:icon":icon,
-      "minecraft:display_name":{value:name},
-      "minecraft:max_stack_size":1,
-      "minecraft:use_modifiers":{
-       use_duration:0.1,
-       movement_modifier:1
-      },
-      "minecraft:food":{
-       nutrition:0,
-       saturation_modifier:0,
-       can_always_eat:true
-      }
-     }
-    }
-   }));
-  }
-
-  // STORY EPISODES
-  const episodes=[
-   {
-    title:"THE FEAR COLLECTOR",
-    story:"A strange figure has appeared in town. Something feels different...",
-    effect:"night_vision"
-   },
-   {
-    title:"THE GEAR PERSON",
-    story:"A mysterious machine has given you a burst of energy.",
-    effect:"haste"
-   },
-   {
-    title:"TIME STOPPER",
-    story:"The town goes quiet. Time seems to slow down around you.",
-    effect:"slow"
-   },
-   {
-    title:"THE MIND READER",
-    story:"You can see clearly in the darkness.",
-    effect:"night_vision"
-   },
-   {
-    title:"THE TOWN POLICE",
-    story:"The town badge has given you extra protection.",
-    effect:"resistance"
-   },
-   {
-    title:"THE FROG CURSE",
-    story:"You feel unusually light on your feet.",
-    effect:"jump"
-   },
-   {
-    title:"THE GLITTER INCIDENT",
-    story:"A glittering energy surrounds you.",
-    effect:"speed"
-   },
-   {
-    title:"THE GRAVITY GLITCH",
-    story:"Gravity is acting strangely.",
-    effect:"slowfall"
-   }
-  ];
-
-  // SCRIPT
-  const script=`
-import { world, system } from "@minecraft/server";
-
-const episodes=${JSON.stringify(episodes)};
-
-const effects={
- speed:"speed",
- resistance:"resistance",
- night_vision:"night_vision",
- haste:"haste",
- jump:"jump_boost",
- slowfall:"slow_falling"
-};
-
-function tell(player,title,message){
- player.sendMessage("§d[IN THIS TOWN] §f"+title);
- player.sendMessage("§7"+message);
-}
-
-function randomEpisode(player){
- const ep=episodes[Math.floor(Math.random()*episodes.length)];
- tell(player,ep.title,ep.story);
- const effect=effects[ep.effect];
- if(effect){
+document.getElementById("btn").onclick=async()=>{
+  const st=document.getElementById("status"),dl=document.getElementById("dl");
   try{
-   player.addEffect(effect,20*15,{amplifier:1,showParticles:true});
-  }catch(e){}
- }
-}
+    if(typeof JSZip==="undefined")throw new Error("JSZip failed to load.");
+    st.textContent="Building ThrowingDiscs_Offhand.mcaddon...";
+    const v=new Array(1,1,0),eng=new Array(1,21,0),bpId=uid(),rpId=uid();
+    const zip=new JSZip(),bp=zip.folder("ThrowingDiscs_BP"),rp=zip.folder("ThrowingDiscs_RP");
 
-world.afterEvents.itemUse.subscribe(event=>{
- const player=event.source;
- const id=event.itemStack.typeId;
+    bp.file("manifest.json",J({format_version:2,header:{name:"Throwing Discs + Offhand BP",description:"5 Custom Discs + Put Anything in Offhand",uuid:bpId,version:v,min_engine_version:eng},modules:[{type:"data",uuid:uid(),version:v},{type:"script",language:"javascript",uuid:uid(),version:v,entry:"scripts/main.js"}],dependencies:[{module_name:"@minecraft/server",version:"1.14.0"},{uuid:rpId,version:v}]}));
+    rp.file("manifest.json",J({format_version:2,header:{name:"Throwing Discs + Offhand RP",description:"Custom Disc & Offhand Swapper Textures",uuid:rpId,version:v,min_engine_version:eng},modules:[{type:"resources",uuid:uid(),version:v}],dependencies:[{uuid:bpId,version:v}]}));
 
- if(id==="town:orb"){
-  tell(player,"TOWN POWER ORB","Your power has awakened!");
-  player.addEffect("resistance",20*15,{amplifier:1,showParticles:true});
-  player.addEffect("speed",20*15,{amplifier:1,showParticles:true});
-  player.addEffect("night_vision",20*15,{amplifier:0,showParticles:true});
- }
+    const atlas={resource_pack_name:"ThrowingDiscs",texture_name:"atlas.items",texture_data:{}};
+    const list=[
+      ["wooden","Wooden Throwing Disc","d_wood","#b45309","#d97706",false],
+      ["rebound","Perpetually Rebounding Disc","d_reb","#dc2626","#fca5a5",false],
+      ["harvester","Farm Harvester Disc","d_harv","#16a34a","#86efac",false],
+      ["copper_ring","Waxed Lightly Weathered Copper Ring","d_cop","#c2410c","#5eead4",true],
+      ["pressed","Pressed Music Disc","d_pres","#1e293b","#a855f7",false]
+    ];
 
- if(id==="town:glitter"){
-  tell(player,"GLITTER CANNON","Glitter energy activated!");
-  player.addEffect("speed",20*12,{amplifier:2,showParticles:true});
-  player.addEffect("jump_boost",20*12,{amplifier:1,showParticles:true});
- }
-
- if(id==="town:time"){
-  tell(player,"TIME STOP","Nearby creatures are slowed!");
-  const nearby=player.dimension.getEntities({
-   location:player.location,
-   maxDistance:12
-  });
-  for(const entity of nearby){
-   if(entity.id!==player.id){
-    try{
-     entity.addEffect("slowness",20*6,{amplifier:4,showParticles:true});
-    }catch(e){}
-   }
-  }
- }
-
- if(id==="town:skip"){
-  randomEpisode(player);
- }
-
- if(id==="town:badge"){
-  tell(player,"TOWN POLICE","Your badge protects you!");
-  player.addEffect("resistance",20*30,{amplifier:2,showParticles:true});
-  player.addEffect("speed",20*30,{amplifier:1,showParticles:true});
- }
-});
-
-world.afterEvents.playerSpawn.subscribe(event=>{
- if(event.initialSpawn){
-  system.runTimeout(()=>{
-   event.player.sendMessage("§dWelcome to IN THIS TOWN!");
-   event.player.sendMessage("§7Use /summon town:npc to meet the Town NPC.");
-   event.player.sendMessage("§7Use your special items to activate abilities.");
-  },40);
- }
-});
-`;
-
-  bp.file("scripts/main.js",script);
-
-  // CRAFTING RECIPES
-  const recipes=[
-   ["orb","town:orb",[
-    " E ","EDE"," E "
-   ],{E:"minecraft:ender_pearl",D:"minecraft:diamond"}],
-   ["glitter","town:glitter",[
-    " G ","GSG"," G "
-   ],{G:"minecraft:glowstone_dust",S:"minecraft:stick"}],
-   ["time","town:time",[
-    " C ","CEC"," C "
-   ],{C:"minecraft:clock",E:"minecraft:ender_pearl"}],
-   ["skip","town:skip",[
-    " R ","RDR"," R "
-   ],{R:"minecraft:redstone",D:"minecraft:diamond"}],
-   ["badge","town:badge",[
-    " G ","GDG"," G "
-   ],{G:"minecraft:gold_ingot",D:"minecraft:diamond"}]
-  ];
-
-  for(const [id,result,pattern,key] of recipes){
-   bp.file("recipes/"+id+".json",json({
-    format_version:"1.20.10",
-    "minecraft:recipe_shaped":{
-     description:{identifier:"town:"+id+"_recipe"},
-     tags:["crafting_table"],
-     pattern:pattern,
-     key:Object.fromEntries(Object.entries(key).map(([k,v])=>[
-      k,{item:v}
-     ])),
-     result:{item:result,count:1}
+    for(const [id,nm,tx,c1,c2,hol] of list){
+      bp.file("items/"+id+".json",J({format_version:"1.20.80","minecraft:item":{description:{identifier:"disc:"+id,menu_category:{category:"equipment"}},components:{"minecraft:max_stack_size":16,"minecraft:allow_off_hand":true,"minecraft:icon":{textures:{default:tx}},"minecraft:display_name":{value:"§l§b"+nm},"minecraft:use_modifiers":{use_duration:0.15}}}}));
+      rp.file("textures/items/"+tx+".png",ringIcon(c1,c2,hol),{base64:true});
+      atlas.texture_data[tx]={textures:"textures/items/"+tx};
     }
-   }));
-  }
 
-  // INSTALLATION NOTES
-  bp.file("README.txt",
-   "IN THIS TOWN v5\\n\\n"+
-   "Activate the Behavior Pack and Resource Pack.\\n"+
-   "Summon the NPC with: /summon town:npc\\n"+
-   "Craft the special items using their recipes.\\n"+
-   "Use items to activate their abilities.\\n"+
-   "The script requires a compatible @minecraft/server API.\\n"
-  );
+    bp.file("items/offhand_swap.json",J({format_version:"1.20.80","minecraft:item":{description:{identifier:"disc:offhand_swap",menu_category:{category:"equipment"}},components:{"minecraft:max_stack_size":1,"minecraft:allow_off_hand":true,"minecraft:icon":{textures:{default:"d_swap"}},"minecraft:display_name":{value:"§l§dOffhand Swapper §7(Tap to Swap Slot 1 to Offhand)"},"minecraft:glint":true,"minecraft:use_modifiers":{use_duration:0.15}}}}));
+    rp.file("textures/items/d_swap.png",swapIcon(),{base64:true});
+    atlas.texture_data["d_swap"]={textures:"textures/items/d_swap"};
+    rp.file("textures/item_texture.json",J(atlas));
 
-  statusBox.textContent="Compressing your add-on...";
-
-  const blob=await zip.generateAsync({
-   type:"blob",
-   compression:"DEFLATE",
-   compressionOptions:{level:6}
-  });
-
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement("a");
-  a.href=url;
-  a.download="In_This_Town_v5.mcaddon";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-
-  setTimeout(()=>URL.revokeObjectURL(url),60000);
-  statusBox.textContent="Finished! Your In This Town v5 add-on has been generated.";
-
- }catch(error){
-  console.error(error);
-  statusBox.textContent="Build error: "+error.message;
- }finally{
-  btn.disabled=false;
- }
-});
-</script>
-</body>
-</html>
+    const js=[
+      'import { world, system, EquipmentSlot } from "@minecraft/server";',
+      'const activeDiscs = [];',
+      'function swapMainAndOffhand(player, slotIndex) {',
+      '  try {',
+      '    const inv = player.getComponent("minecraft:inventory").container;',
+      '    const eq = player.getComponent("minecraft:equippable");',
+      '    const mainItem = inv.getItem(slotIndex);',
+      '    const offItem = eq.getEquipment(EquipmentSlot.Offhand);',
+      '    eq.setEquipment(EquipmentSlot.Offhand, mainItem);',
+      '    inv.setItem(slotIndex, offItem);',
+      '    player.playSound("armor.equip_generic");',
+      '    player.onScreenDisplay.setActionBar("§d[Offhand] Swapped " + (mainItem ? mainItem.typeId.replace("minecraft:","") : "Empty") + " to Offhand!");',
+      '  } catch (e) {}',
+      '}',
+      'world.afterEvents.playerSpawn.subscribe(ev => {',
+      '  if (!ev.initialSpawn) return;',
+      '  const p = ev.player;',
+      '  p.runCommandAsync("replaceitem entity @s slot.hotbar 0 disc:wooden 1");',
+      '  p.runCommandAsync("replaceitem entity @s slot.hotbar 1 disc:rebound 1");',
+      '  p.runCommandAsync("replaceitem entity @s slot.hotbar 2 disc:harvester 1");',
+      '  p.runCommandAsync("replaceitem entity @s slot.hotbar 3 disc:copper_ring 1");',
+      '  p.runCommandAsync("replaceitem entity @s slot.hotbar 4 disc:pressed 1");',
+      '  p.runCommandAsync("replaceitem entity @s slot.hotbar 5 disc:offhand_swap 1");',
+      '});',
+      'world.afterEvents.itemUse.subscribe(ev => {',
+      '  const p = ev.source, id = ev.itemStack?.typeId;',
+      '  if (!id) return;',
+      '  if (id === "disc:offhand_swap") { swapMainAndOffhand(p, 0); return; }',
+      '  if (p.isSneaking && !id.startsWith("disc:")) { swapMainAndOffhand(p, p.selectedSlotIndex); return; }',
+      '  if (!id.startsWith("disc:")) return;',
+      '  const type = id.split(":")[1];',
+      '  const v = p.getViewDirection(), l = p.location, d = p.dimension;',
+      '  try {',
+      '    const ent = d.spawnEntity("minecraft:armor_stand", { x: l.x + v.x * 1.5, y: l.y + 1.2, z: l.z + v.z * 1.5 });',
+      '    ent.addTag("thrown_disc");',
+      '    ent.runCommandAsync("replaceitem entity @s slot.weapon.mainhand 0 " + id);',
+      '    ent.runCommandAsync("effect @s invisibility 9999 1 true");',
+      '    activeDiscs.push({ ent, owner: p, type, vx: v.x * 1.35, vy: v.y * 0.9 + 0.15, vz: v.z * 1.35, life: 140 });',
+      '    p.playSound("random.bow");',
+      '    if (type === "pressed") d.playSound("record.pigstep", l);',
+      '  } catch (e) {}',
+      '});',
+      'system.runInterval(() => {',
+      '  for (let i = activeDiscs.length - 1; i >= 0; i--) {',
+      '    const disc = activeDiscs[i];',
+      '    if (!disc.ent.isValid() || disc.life-- <= 0) { if (disc.ent.isValid()) disc.ent.remove(); activeDiscs.splice(i, 1); continue; }',
+      '    const d = disc.ent.dimension, l = disc.ent.location;',
+      '    const nx = l.x + disc.vx, ny = l.y + disc.vy, nz = l.z + disc.vz;',
+      '    const blk = d.getBlock({ x: Math.floor(nx), y: Math.floor(ny), z: Math.floor(nz) });',
+      '    if (blk && blk.typeId === "minecraft:water" && disc.type === "copper_ring") { disc.vy = Math.abs(disc.vy) * 0.85 + 0.25; }',
+      '    else if (blk && !blk.isAir && !blk.isLiquid) {',
+      '      if (disc.type === "rebound") { disc.vx = -disc.vx; disc.vz = -disc.vz; disc.vy = 0.25; d.playSound("note.pling", l); }',
+      '      else { disc.ent.remove(); activeDiscs.splice(i, 1); continue; }',
+      '    } else { disc.vy -= 0.025; }',
+      '    try { disc.ent.teleport({ x: l.x + disc.vx, y: l.y + disc.vy, z: l.z + disc.vz }, { rotation: { x: 0, y: (disc.life * 35) % 360 } }); } catch (e) {}',
+      '    if (disc.type === "harvester") {',
+      '      for (let ox = -1; ox <= 1; ox++) for (let oz = -1; oz <= 1; oz++) {',
+      '        const b = d.getBlock({ x: Math.floor(l.x)+ox, y: Math.floor(l.y), z: Math.floor(l.z)+oz });',
+      '        if (b && (b.typeId.includes("reeds") || b.typeId.includes("wheat") || b.typeId.includes("carrots") || b.typeId.includes("potatoes"))) disc.owner.runCommandAsync("setblock " + b.x + " " + b.y + " " + b.z + " air destroy");',
